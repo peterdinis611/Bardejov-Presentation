@@ -1,5 +1,5 @@
 /* Bardejov — dusk town in Three.js */
-export function createTown({ THREE, canvas, MOBILE, vpW, vpH, clamp, lerp, CAM, setLoad, RIG }) {
+export function createTown({ THREE, canvas, MOBILE, vpW, vpH, clamp, lerp, CAM, setLoad, RIG }: any) {
   let renderer,
     scene,
     camera,

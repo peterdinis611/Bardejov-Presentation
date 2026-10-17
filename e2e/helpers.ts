@@ -197,6 +197,7 @@ export async function openSite(page, path = '/?lang=sk', opts = {}) {
   } else {
     await page.route('https://api.open-meteo.com/**', (route) => route.abort());
   }
+  await page.route(/\/audio\/[^/?#]+\.mp3(?:\?.*)?$/i, (route) => route.abort());
   await page.emulateMedia({ reducedMotion: motion });
   await page.goto(path);
   await page.locator('#pre').waitFor({ state: 'hidden', timeout: 8_000 });
@@ -229,9 +230,15 @@ export function playingId(page) {
 }
 
 export async function fireSpeak(page, id) {
+  const before = await page.evaluate(() => (window.__ttsSpoken || []).length);
   await page.evaluate((speakId) => {
     document.querySelector(`.nav-speak[data-speak="${speakId}"]`)?.click();
   }, id);
+  await page.waitForFunction(
+    (n) => (window.__ttsSpoken || []).length > n || !document.querySelector('.nav-speak.is-on'),
+    before,
+    { timeout: 3_000 }
+  );
 }
 
 export async function fireLang(page, id) {

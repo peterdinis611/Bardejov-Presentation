@@ -3,13 +3,13 @@
 export function wireThen() {
   const root = document.getElementById('then');
   if (!root) return;
-  const old = root.querySelector('.then-old');
-  const split = root.querySelector('.then-split');
-  const range = document.getElementById('then-range');
-  const frame = root.querySelector('.then-frame');
+  const old = root.querySelector('.then-old') as HTMLElement | null;
+  const split = root.querySelector('.then-split') as HTMLElement | null;
+  const range = document.getElementById('then-range') as HTMLInputElement | null;
+  const frame = root.querySelector('.then-frame') as HTMLElement | null;
   if (!old || !split || !range || !frame) return;
 
-  const set = (pct) => {
+  const set = (pct: string | number) => {
     const p = Math.max(4, Math.min(96, Number(pct)));
     old.style.clipPath = `inset(0 ${100 - p}% 0 0)`;
     split.style.left = `${p}%`;
@@ -22,21 +22,22 @@ export function wireThen() {
   range.addEventListener('input', () => set(range.value));
 
   let drag = false;
-  const fromEvent = (e) => {
+  const fromEvent = (e: MouseEvent | TouchEvent) => {
     const box = frame.getBoundingClientRect();
-    const x = ('touches' in e ? e.touches[0].clientX : e.clientX) - box.left;
+    const clientX = 'touches' in e ? e.touches[0].clientX : e.clientX;
+    const x = clientX - box.left;
     set((x / box.width) * 100);
   };
-  const down = (e) => {
+  const down = (e: Event) => {
     if (e.target === range) return;
     drag = true;
     frame.classList.add('is-drag');
-    fromEvent(e);
+    fromEvent(e as MouseEvent | TouchEvent);
     e.preventDefault();
   };
-  const move = (e) => {
+  const move = (e: Event) => {
     if (!drag) return;
-    fromEvent(e);
+    fromEvent(e as MouseEvent | TouchEvent);
   };
   const up = () => {
     drag = false;

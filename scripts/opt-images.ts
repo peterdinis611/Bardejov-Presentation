@@ -45,7 +45,7 @@ for (const src of files) {
   const base = rel.slice(0, -extname(rel).length);
   const meta = await sharp(src).metadata();
   const w = meta.width || 0;
-  const jobs = [
+  const jobs: Array<[string, number | null, string]> = [
     [join(dir, `${base}.avif`), null, 'avif'],
     [join(dir, `${base}.webp`), null, 'webp'],
   ];

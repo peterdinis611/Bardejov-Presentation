@@ -5,15 +5,16 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "node scripts/opt-images.mjs && vite build",
-    "images": "node scripts/opt-images.mjs",
-    "build:pages": "node scripts/opt-images.mjs && VITE_BASE=/Bardejov-Presentation/ VITE_SITE_URL=https://peterdinis611.github.io/Bardejov-Presentation vite build",
+    "build": "tsx scripts/opt-images.ts && tsc --noEmit && vite build",
+    "images": "tsx scripts/opt-images.ts",
+    "build:pages": "tsx scripts/opt-images.ts && tsc --noEmit && VITE_BASE=/Bardejov-Presentation/ VITE_SITE_URL=https://peterdinis611.github.io/Bardejov-Presentation vite build",
     "preview": "vite preview",
-    "i18n": "node scripts/i18n.mjs",
-    "tts": "node scripts/tts.mjs",
+    "i18n": "tsx scripts/i18n.ts",
+    "tts": "tsx scripts/tts.ts",
+    "typecheck": "tsc --noEmit",
     "format": "biome format --write .",
     "lint": "biome lint --write .",
-    "check": "biome check . && node scripts/i18n.mjs",
+    "check": "biome check . && tsc --noEmit && tsx scripts/i18n.ts",
     "test": "playwright test",
     "test:ui": "playwright test --ui"
   },
@@ -26,8 +27,11 @@
     "@biomejs/biome": "2.5.10",
     "@playwright/test": "^1.55.0",
     "@tailwindcss/vite": "^4.3.3",
+    "@types/node": "^26.6.5",
     "sharp": "^0.35.4",
     "tailwindcss": "^4.3.3",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
     "vite": "^6.3.5"
   }
 }

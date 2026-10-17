@@ -16,9 +16,10 @@ npm run dev
 | `npm run build` | Optimalizácia obrázkov + Vite build do `dist/` |
 | `npm run preview` | Lokálny náhľad produkčného buildu |
 | `npm run build:pages` | Build pre GitHub Pages (`/Bardejov-Presentation/`) |
-| `npm run images` | Len `scripts/opt-images.mjs` (AVIF/WebP) |
+| `npm run images` | Len `scripts/opt-images.ts` (AVIF/WebP) |
 | `npm run i18n` | Validácia locale kľúčov proti SK |
-| `npm run check` | Biome + i18n |
+| `npm run typecheck` | `tsc --noEmit` |
+| `npm run check` | Biome + TypeScript + i18n |
 | `npm test` | Playwright e2e |
 
 ### Premenné prostredia
@@ -41,16 +42,16 @@ npm run i18n
 ```
 index.html          # jedna súmraková os (#gate … #walk … #eternity)
 locales/            # sk, cs, en, pl, hu, uk (+ langs.json)
-public/sw.js        # PWA cache bv-dusk-2, precache jazykových shellov
+public/sw.js        # PWA cache bv-dusk-3, precache jazykových shellov
 src/
-  main.js           # boot: scroll, i18n, nav, sheet
-  town.js           # Three.js mesto (lazy import three)
-  speech.js         # TTS kapitol
-  walk.js           # itinerár, počasie, zdieľanie lístka
-  here.js           # GPS zóny
-  seo.js / dusk.js / then.js / pwa.js …
-e2e/                # Playwright
-scripts/            # i18n.mjs, opt-images.mjs, tts.mjs
+  main.ts           # boot: scroll, i18n, nav, sheet
+  town.ts           # Three.js mesto (lazy import three)
+  speech.ts         # TTS kapitol
+  walk.ts           # itinerár, počasie, zdieľanie lístka
+  here.ts           # GPS zóny
+  seo.ts / dusk.ts / then.ts / pwa.ts …
+e2e/                # Playwright (TypeScript)
+scripts/            # i18n.ts, opt-images.ts, tts.ts
 ```
 
 ### Návštevnícka os
@@ -70,6 +71,6 @@ npm run tts -- --engine edge --lang sk --section iter2h --out public/audio/sk-it
 
 ## Stack
 
-Vite 6 · vanilla JS · Three.js (idle / gesto) · custom dusk CSS · Biome · Playwright.
+Vite 6 · TypeScript · Three.js (idle / gesto) · custom dusk CSS · Biome · Playwright.
 
 Lístok hodín je ručný (TIK); počasie cez Open-Meteo. „Overte pred cestou.“

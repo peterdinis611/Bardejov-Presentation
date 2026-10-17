@@ -3,7 +3,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig, loadEnv } from 'vite';
-import { jsonLdFromPack, LANG_IDS, langUrl, OG_LOCALE, SITEMAP_IMAGES } from './src/seo.js';
+import { jsonLdFromPack, LANG_IDS, langUrl, OG_LOCALE, SITEMAP_IMAGES } from './src/seo';
 
 const root = dirname(fileURLToPath(import.meta.url));
 
@@ -127,18 +127,79 @@ function localizeHtml(html, site, lang, pack, htmlLang) {
   return out;
 }
 
-function serveLangIndex() {
+function stripBase(urlPath, base) {
+  const b = String(base || '/').replace(/\/$/, '') || '';
+  if (!b || b === '') return urlPath;
+  if (urlPath === b) return '/';
+  if (urlPath.startsWith(`${b}/`)) return urlPath.slice(b.length) || '/';
+  return urlPath;
+}
+
+function serveLangIndex(base = '/') {
   return (req, _res, next) => {
-    const path = String(req.url || '/').split('?')[0];
+    const raw = String(req.url || '/').split('?')[0];
+    const path = stripBase(raw, base);
     if (/^\/(cs|en|pl|hu|uk)\/?$/.test(path)) {
       const q = String(req.url || '').includes('?') ? req.url.slice(req.url.indexOf('?')) : '';
-      req.url = `/${q}`;
+      const b = String(base || '/').replace(/\/$/, '');
+      req.url = `${b || ''}/${q}`.replace(/\/{2,}/g, '/') || '/';
     }
     next();
   };
 }
 
+/** Last-resort HTML router: unknown pages → 404.html, /500 → 500.html. */
+function errorPagesRouter({
+  base = '/',
+  dist = '',
+  transformHtml,
+}: {
+  base?: string;
+  dist?: string;
+  transformHtml?: (url: string, html: string) => string | Promise<string>;
+} = {}) {
+  return async (req, res, next) => {
+    if (req.method !== 'GET' && req.method !== 'HEAD') return next();
+    const accept = String(req.headers.accept || '');
+    if (accept && !accept.includes('text/html') && !accept.includes('*/*')) return next();
+
+    const raw = String(req.url || '/').split('?')[0];
+    const path = stripBase(raw, base);
+    if (path.startsWith('/@') || path.startsWith('/node_modules') || path.startsWith('/src/')) {
+      return next();
+    }
+    if (/\.[a-z0-9]+$/i.test(path) && !/\.html?$/i.test(path)) return next();
+
+    const known =
+      path === '/' ||
+      path === '/index.html' ||
+      /^\/(cs|en|pl|hu|uk)(\/|\/index\.html)?$/.test(path);
+    if (known) return next();
+
+    const want500 = path === '/500' || path === '/500/' || path === '/500.html';
+    const want404Doc = path === '/404' || path === '/404/' || path === '/404.html';
+    // Allow direct /404.html and /500.html through to Vite when not forcing status —
+    // still rewrite so the document always carries the correct HTTP status.
+    const file = want500 ? '500.html' : '404.html';
+    const status = want500 ? 500 : 404;
+    if (!want500 && !want404Doc && /\.html?$/i.test(path)) return next();
+    try {
+      const filePath = dist ? resolve(dist, file) : resolve(root, file);
+      if (!existsSync(filePath)) return next();
+      let html = readFileSync(filePath, 'utf8');
+      if (transformHtml) html = await transformHtml(`/${file}`, html);
+      res.statusCode = status;
+      res.setHeader('Content-Type', 'text/html; charset=utf-8');
+      res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+      res.end(html);
+    } catch (err) {
+      next(err);
+    }
+  };
+}
+
 function siteMetaPlugin(site) {
+  const base = process.env.VITE_BASE || '/';
   return {
     name: 'bardejov-site-meta',
     transformIndexHtml(html) {
@@ -155,10 +216,26 @@ function siteMetaPlugin(site) {
         }
         next();
       });
-      server.middlewares.use(serveLangIndex());
+      server.middlewares.use(serveLangIndex(base));
+      return () => {
+        server.middlewares.use(
+          errorPagesRouter({
+            base,
+            transformHtml: (url, html) => server.transformIndexHtml(url, html),
+          })
+        );
+      };
     },
     configurePreviewServer(server) {
-      server.middlewares.use(serveLangIndex());
+      server.middlewares.use(serveLangIndex(base));
+      return () => {
+        server.middlewares.use(
+          errorPagesRouter({
+            base,
+            dist: resolve(root, 'dist'),
+          })
+        );
+      };
     },
     closeBundle() {
       const dist = resolve(root, 'dist');
@@ -216,6 +293,7 @@ function siteMetaPlugin(site) {
 export default defineConfig(({ mode }) => {
   const site = resolveSite(mode);
   return {
+    appType: 'mpa',
     base: process.env.VITE_BASE || '/',
     publicDir: 'public',
     envPrefix: ['VITE_'],
@@ -242,10 +320,11 @@ export default defineConfig(({ mode }) => {
         return content.length < 4096;
       },
       rollupOptions: {
+        // Use .html keys so Vite does not expose bare /404 and /500 as 200 OK pages.
         input: {
           main: resolve(root, 'index.html'),
-          404: resolve(root, '404.html'),
-          500: resolve(root, '500.html'),
+          '404.html': resolve(root, '404.html'),
+          '500.html': resolve(root, '500.html'),
         },
         output: {
           manualChunks(id) {

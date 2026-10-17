@@ -71,6 +71,17 @@ export function buildJsonLd({
   altars = [],
   altarTitle = '',
   tripName = '',
+}: {
+  site: string;
+  pageUrl: string;
+  lang?: string;
+  htmlLang?: string;
+  meta?: any;
+  faq?: any[];
+  chapters?: any[];
+  altars?: any[];
+  altarTitle?: string;
+  tripName?: string;
 }) {
   const root = withSlash(site);
   const img = `${root}assets/square.jpg`;
@@ -90,7 +101,7 @@ export function buildJsonLd({
     'https://www.bardejov.sk/',
     'https://www.openstreetmap.org/#map=16/49.2944/21.2758',
   ];
-  const graph = [
+  const graph: any[] = [
     {
       '@type': 'WebSite',
       '@id': `${root}#website`,
@@ -224,10 +235,10 @@ export function buildJsonLd({
   };
 }
 
-export function jsonLdFromPack(site, lang, pack, htmlLang) {
+export function jsonLdFromPack(site: string, lang: string, pack: any, htmlLang?: string) {
   const ui = pack.ui || {};
   const hours = pack.hours || {};
-  const meta = pack.meta || {};
+  const meta: any = pack.meta || {};
   const pageUrl = langUrl(site, lang);
   return buildJsonLd({
     site,

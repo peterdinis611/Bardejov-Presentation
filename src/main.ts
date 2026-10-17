@@ -1,23 +1,23 @@
-import { duckDusk, duskWanted, playThreshold, setDusk, syncDuskButton } from './dusk.js';
-import { loadCyrillicFonts } from './fonts.js';
-import { wireHere, ZONE_CHAPTER } from './here.js';
+import { duckDusk, duskWanted, playThreshold, setDusk, syncDuskButton } from './dusk';
+import { loadCyrillicFonts } from './fonts';
+import { wireHere, ZONE_CHAPTER } from './here';
 import './styles.css';
-import { hasLocale, I18N, LANGS, loadLocale } from './lang.js';
-import { registerPwa } from './pwa.js';
-import { jsonLdFromPack, langFromPathname, langUrl, OG_LOCALE } from './seo.js';
-import { siteUrl } from './site.js';
-import { createSpeech } from './speech.js';
-import { wireThen } from './then.js';
-import { createTown } from './town.js';
-import { createWalk, ITERS } from './walk.js';
+import { hasLocale, I18N, LANGS, loadLocale } from './lang';
+import { registerPwa } from './pwa';
+import { jsonLdFromPack, langFromPathname, langUrl, OG_LOCALE } from './seo';
+import { siteUrl } from './site';
+import { createSpeech } from './speech';
+import { wireThen } from './then';
+import { createTown } from './town';
+import { createWalk, ITERS } from './walk';
 
 /* Bardejov — dusk walk through a live UNESCO square */
 (() => {
   let THREE = null;
   const REDUCE = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const MOBILE = window.matchMedia('(max-width: 1080px), (pointer: coarse)').matches;
-  const $ = (s, r) => (r || document).querySelector(s);
-  const $$ = (s, r) => [].slice.call((r || document).querySelectorAll(s));
+  const $ = (s: string, r?: ParentNode | Document | null): any => (r || document).querySelector(s);
+  const $$ = (s: string, r?: ParentNode | Document | null): any[] => [].slice.call((r || document).querySelectorAll(s));
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const lerp = (a, b, t) => a + (b - a) * t;
   const asset = (path) => `${import.meta.env.BASE_URL}${path}`;
@@ -190,9 +190,10 @@ import { createWalk, ITERS } from './walk.js';
     const b = fallbackPack().ui || {};
     return a[key] != null ? a[key] : b[key] || '';
   }
-  function fmt(s, data) {
+  function fmt(s: string, data?: Record<string, unknown>) {
     if (!s) return '';
-    return String(s).replace(/\{(\w+)\}/g, (_, k) => (data[k] != null ? data[k] : ''));
+    const bag = data || {};
+    return String(s).replace(/\{(\w+)\}/g, (_, k) => (bag[k] != null ? String(bag[k]) : ''));
   }
   function locale() {
     const list = LANGS || [];
@@ -267,7 +268,7 @@ import { createWalk, ITERS } from './walk.js';
     }
   );
 
-  function openSheet(id, compact) {
+  function openSheet(id: string, compact?: boolean) {
     const d = catalog(id);
     if (!d) return;
     sheetId = id;
@@ -576,7 +577,7 @@ import { createWalk, ITERS } from './walk.js';
     const flag = $('#lingua-flag');
     if (flag) {
       flag.className = 'flag';
-      const fromList = document.querySelector(`#lingua-list [data-lang="${lang}"] img.flag`);
+      const fromList = document.querySelector(`#lingua-list [data-lang="${lang}"] img.flag`) as HTMLImageElement | null;
       if (fromList?.src) flag.src = fromList.src;
     }
     $$('#lingua-list [data-lang]').forEach((el) => {
@@ -790,8 +791,9 @@ import { createWalk, ITERS } from './walk.js';
         es.forEach((e) => {
           if (!e.isIntersecting) return;
           io.unobserve(e.target);
-          const d = parseFloat(e.target.dataset.rvd || 0);
-          setTimeout(() => e.target.classList.add('rv-in'), REDUCE ? 0 : d);
+          const el = e.target as HTMLElement;
+          const d = parseFloat(el.dataset.rvd || '0');
+          setTimeout(() => el.classList.add('rv-in'), REDUCE ? 0 : d);
         });
       },
       { rootMargin: '0px 0px -10% 0px', threshold: 0.04 }
@@ -906,13 +908,14 @@ import { createWalk, ITERS } from './walk.js';
         e.preventDefault();
         e.stopPropagation();
         closeNav();
-        speakChapter(btn.getAttribute('data-speak'));
+        speakChapter(btn.getAttribute('data-speak') || '');
       });
     });
     $$('.chip').forEach((chip) => {
       chip.addEventListener('click', () => {
         const map = ['gate', 'pathways', 'lessons', 'walk', 'eternity'];
-        goToId(map[chip.getAttribute('data-chip')]);
+        const i = Number(chip.getAttribute('data-chip') || 0);
+        goToId(map[i] || 'gate');
       });
     });
     const snd = $('#snd');
@@ -953,7 +956,7 @@ import { createWalk, ITERS } from './walk.js';
     if (burger) burger.setAttribute('aria-expanded', 'false');
     document.documentElement.classList.remove('nav-open');
   }
-  function goToId(id, instant) {
+  function goToId(id: string, instant?: boolean) {
     if (!id) return false;
     if (id === 'top') {
       window.scrollTo({
@@ -998,9 +1001,10 @@ import { createWalk, ITERS } from './walk.js';
     );
     if (!fine) return;
     document.addEventListener('pointerover', (e) => {
+      const t = e.target as Element | null;
       cursor.classList.toggle(
         'act',
-        !!e.target.closest('[data-cursor], a, button, .chip, .les, .card')
+        !!t?.closest?.('[data-cursor], a, button, .chip, .les, .card')
       );
     });
   }
@@ -1410,9 +1414,12 @@ import { createWalk, ITERS } from './walk.js';
     }
   }
 
-  function recoverBrokenPhotos() {
-    $$('picture img').forEach((img) => {
+  function recoverBrokenPhotos(scope?: ParentNode | Document | null) {
+    $$('picture img', scope || document).forEach((img) => {
+      if (img.dataset.recoverBound) return;
+      img.dataset.recoverBound = '1';
       img.addEventListener('error', () => {
+        if (img.dataset.lazy === '1' && !img.getAttribute('src')) return;
         const pic = img.closest('picture');
         if (pic) {
           $$('source', pic).forEach((source) => {
@@ -1446,6 +1453,7 @@ import { createWalk, ITERS } from './walk.js';
       if (!img) return;
       const src = img.getAttribute('src');
       if (!src) return;
+      img.dataset.lazy = '1';
       img.dataset.src = src;
       img.removeAttribute('src');
     });
@@ -1455,8 +1463,11 @@ import { createWalk, ITERS } from './walk.js';
           if (s.dataset.srcset) s.setAttribute('srcset', s.dataset.srcset);
         });
         const img = $('img', pic);
-        if (img?.dataset.src && !img.getAttribute('src')) img.src = img.dataset.src;
+        if (!img) return;
+        img.dataset.lazy = '0';
+        if (img.dataset.src && !img.getAttribute('src')) img.src = img.dataset.src;
       });
+      recoverBrokenPhotos(sec);
     };
     if (!('IntersectionObserver' in window)) {
       hydrate();
@@ -1468,7 +1479,7 @@ import { createWalk, ITERS } from './walk.js';
         io.disconnect();
         hydrate();
       },
-      { rootMargin: '220px 0px' }
+      { rootMargin: '320px 0px' }
     );
     io.observe(sec);
   }

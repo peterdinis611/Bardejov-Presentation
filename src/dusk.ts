@@ -107,7 +107,7 @@ export async function setDusk(on) {
     }
     return;
   }
-  const AC = window.AudioContext || window.webkitAudioContext;
+  const AC = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
   if (!AC) return;
   if (!ctx) ctx = new AC();
   if (ctx.state === 'suspended') await ctx.resume();
@@ -127,7 +127,7 @@ export function duckDusk(on) {
 
 /** One soft bell when a zone opens — once per visit, no spam. */
 export async function playThreshold() {
-  const AC = window.AudioContext || window.webkitAudioContext;
+  const AC = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
   if (!AC) return;
   if (!ctx) ctx = new AC();
   if (ctx.state === 'suspended') await ctx.resume();

@@ -1,9 +1,11 @@
 /* Bardejov — keep the dusk walk on the square when the signal drops. */
-const CACHE = 'bv-dusk-2';
+const CACHE = 'bv-dusk-3';
 const LANGS = ['en', 'cs', 'pl', 'hu', 'uk'];
 const PRECACHE = [
   './',
   './index.html',
+  './404.html',
+  './500.html',
   './manifest.webmanifest',
   './icon.svg',
   ...LANGS.map((id) => `./${id}/`),
@@ -67,6 +69,16 @@ function langShell(url) {
   return m ? `./${m[1]}/` : './index.html';
 }
 
+function isKnownShell(url) {
+  const path = url.pathname.replace(/\/+$/, '') || '/';
+  if (/\/(en|cs|pl|hu|uk)$/.test(path)) return true;
+  if (/\/(404|500)(?:\.html)?$/.test(path)) return true;
+  if (path.endsWith('/index.html') || /\/$/.test(url.pathname) || path.split('/').filter(Boolean).length <= 1) {
+    return path === '' || path === '/' || /\/index\.html$/.test(path) || /\/(en|cs|pl|hu|uk)$/.test(path);
+  }
+  return false;
+}
+
 async function matchPage(cache, request, url) {
   const tries = [
     request,
@@ -78,6 +90,10 @@ async function matchPage(cache, request, url) {
   for (const key of tries) {
     const hit = await cache.match(key);
     if (hit) return hit;
+  }
+  if (!isKnownShell(url)) {
+    const missing = (await cache.match('./404.html')) || (await cache.match('/404.html'));
+    if (missing) return missing;
   }
   return (await cache.match('./index.html')) || (await cache.match('./'));
 }
@@ -91,13 +107,23 @@ self.addEventListener('fetch', (event) => {
   if (isPage(req, url)) {
     event.respondWith(
       fetch(req)
-        .then((res) => {
-          const byReq = res.clone();
-          const byLang = res.clone();
-          caches.open(CACHE).then((c) => {
-            c.put(req, byReq);
-            c.put(langShell(url), byLang).catch(() => {});
-          });
+        .then(async (res) => {
+          if (res.status === 404) {
+            const cached = await caches.open(CACHE).then((c) => c.match('./404.html'));
+            return cached || res;
+          }
+          if (res.status === 500) {
+            const cached = await caches.open(CACHE).then((c) => c.match('./500.html'));
+            return cached || res;
+          }
+          if (res.ok) {
+            const byReq = res.clone();
+            const byLang = res.clone();
+            caches.open(CACHE).then((c) => {
+              c.put(req, byReq);
+              c.put(langShell(url), byLang).catch(() => {});
+            });
+          }
           return res;
         })
         .catch(() => caches.open(CACHE).then((c) => matchPage(c, req, url)))

@@ -1,0 +1,3 @@
+# Netlify / similar static hosts — custom error documents
+/500 /500.html 500
+/*    /404.html 404

@@ -35,10 +35,14 @@ test('every chapter has its own long spoken copy', async ({ page }) => {
   await openSite(page);
   const texts = [];
   for (const id of CHAPTERS) {
+    const before = (await lastSpoken(page))?.text || '';
     await page.locator(`.nav-speak[data-speak="${id}"]`).click();
     await expect
-      .poll(async () => (await lastSpoken(page))?.text || '')
-      .toMatch(new RegExp(`.{220,}`));
+      .poll(async () => {
+        const t = (await lastSpoken(page))?.text || '';
+        return t !== before && t.length > 220 ? t : '';
+      })
+      .not.toEqual('');
     texts.push((await lastSpoken(page)).text);
   }
   expect(new Set(texts).size).toBe(CHAPTERS.length);

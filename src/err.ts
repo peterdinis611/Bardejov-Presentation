@@ -1,11 +1,11 @@
-import { loadCyrillicFonts } from './fonts.js';
+import { loadCyrillicFonts } from './fonts';
 import './styles.css';
-import { hasLocale, I18N, LANGS, loadLocale } from './lang.js';
+import { hasLocale, I18N, LANGS, loadLocale } from './lang';
 
 /* Bardejov — error gates. Grain, LINGVA, no Three.js. */
 (() => {
-  const $ = (s, r) => (r || document).querySelector(s);
-  const $$ = (s, r) => [].slice.call((r || document).querySelectorAll(s));
+  const $ = (s: string, r?: ParentNode | Document | null): any => (r || document).querySelector(s);
+  const $$ = (s: string, r?: ParentNode | Document | null): any[] => [].slice.call((r || document).querySelectorAll(s));
   let lang = 'sk';
 
   function pack() {
@@ -59,7 +59,7 @@ import { hasLocale, I18N, LANGS, loadLocale } from './lang.js';
     const flag = $('#lingua-flag');
     if (flag) {
       flag.className = 'flag';
-      const fromList = document.querySelector(`#lingua-list [data-lang="${lang}"] img.flag`);
+      const fromList = document.querySelector(`#lingua-list [data-lang="${lang}"] img.flag`) as HTMLImageElement | null;
       if (fromList?.src) flag.src = fromList.src;
     }
     $$('#lingua-list [data-lang]').forEach((el) => {

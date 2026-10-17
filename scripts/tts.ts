@@ -13,7 +13,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { prepareSpeech } from '../src/say.js';
+import { prepareSpeech } from '../src/say';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const localesDir = join(root, 'locales');
@@ -133,9 +133,12 @@ function speakSay(text, voice, rate, out) {
 }
 
 async function speakEdge(text, voice, rate, out) {
-  let Communicate;
+  let Communicate: any;
   try {
+    // optional peer — installed only when generating MP3s
+    // @ts-expect-error optional dependency
     ({ Communicate } = await import('@travisvn/edge-tts'));
+
   } catch {
     fail('edge TTS needs @travisvn/edge-tts. Run: npm i -D @travisvn/edge-tts');
   }

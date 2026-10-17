@@ -1,6 +1,6 @@
 /* Bardejov — dusk voices: pre-recorded MP3 when present, else Web Speech. */
 
-import { prepareSpeech, speechPitch, speechRate } from './say.js';
+import { prepareSpeech, speechPitch, speechRate } from './say';
 
 const TTS_SKIP =
   /zarvox|whisper|bells|cellos|boing|bad news|good news|deranged|trinoids|organ|wobble|jester|princess|junior|albert|bahh|bubbles|superstar|kathy|fred|compact|novelty|pipe organ|reed|silence/i;
@@ -33,7 +33,9 @@ export function createSpeech({
   let ttsVoice = null;
   let ttsVoiceLang = '';
   let ttsKey = '';
-  let ttsKeep = 0;
+  let ttsKeep: ReturnType<typeof setInterval> | 0 = 0;
+  let speakGen = 0;
+  let pendingKey = '';
   let audioEl = null;
   const audioKnown = new Map();
 
@@ -53,6 +55,8 @@ export function createSpeech({
     audioEl = null;
   }
   function stopSpeech() {
+    speakGen += 1;
+    pendingKey = '';
     ttsUtter = null;
     ttsKey = '';
     clearTtsKeep();
@@ -63,12 +67,13 @@ export function createSpeech({
     } catch {}
     syncSpeakButtons();
   }
+  let voicesBound = false;
   function warmVoices() {
     const synth = window.speechSynthesis;
     if (!synth) return;
     synth.getVoices();
-    if (!warmVoices.bound) {
-      warmVoices.bound = true;
+    if (!voicesBound) {
+      voicesBound = true;
       synth.addEventListener('voiceschanged', () => {
         ttsVoice = null;
         ttsVoiceLang = '';
@@ -121,8 +126,13 @@ export function createSpeech({
     const url = audioUrl(key);
     if (audioKnown.get(cacheKey) !== true) {
       try {
-        const res = await fetch(url, { method: 'HEAD', cache: 'force-cache' });
-        if (!res.ok) {
+        const ctrl = typeof AbortSignal !== 'undefined' && AbortSignal.timeout
+          ? AbortSignal.timeout(500)
+          : undefined;
+        const res = await fetch(url, { method: 'HEAD', cache: 'force-cache', signal: ctrl });
+        const type = (res.headers.get('content-type') || '').toLowerCase();
+        // Vite SPA fallback serves index.html as 200 for missing files — reject non-audio.
+        if (!res.ok || !type.includes('audio/')) {
           audioKnown.set(cacheKey, false);
           return false;
         }
@@ -238,10 +248,13 @@ export function createSpeech({
     }
   }
   async function speakLine(text, key) {
+    const gen = ++speakGen;
     if (key) {
       const played = await playAudio(key);
+      if (gen !== speakGen) return;
       if (played) return;
     }
+    if (gen !== speakGen) return;
     speakSynth(text, key);
   }
   function syncSpeakButtons() {
@@ -269,28 +282,32 @@ export function createSpeech({
       b.setAttribute('aria-label', verb + (name ? ` — ${name}` : ''));
     });
   }
-  async function speakChapter(id, scroll) {
+  async function speakChapter(id: string, scroll?: boolean) {
     if (!id) return;
     if (isTouring()) endTour();
-    if (ttsKey === id && (ttsUtter || audioEl)) {
+    if ((ttsKey === id && (ttsUtter || audioEl)) || pendingKey === id) {
       stopSpeech();
       return;
     }
+    pendingKey = id;
     if (scroll !== false) goToId(id.startsWith('iter') ? 'walk' : id);
     const text = pack().voice?.[id] || fallbackPack().voice?.[id];
     await speakLine(text, id);
+    if (pendingKey === id) pendingKey = '';
   }
   async function speakIter() {
     if (isTouring()) endTour();
     const iter = getIterKey?.() || '2h';
     const key = ITER_VOICE[iter] || 'iter2h';
-    if (ttsKey === key && (ttsUtter || audioEl)) {
+    if ((ttsKey === key && (ttsUtter || audioEl)) || pendingKey === key) {
       stopSpeech();
       return;
     }
+    pendingKey = key;
     goToId('walk');
     const text = pack().voice?.[key] || fallbackPack().voice?.[key] || pack().voice?.walk;
     await speakLine(text, key);
+    if (pendingKey === key) pendingKey = '';
   }
 
   function resetVoice() {
@@ -307,7 +324,7 @@ export function createSpeech({
     warmVoices,
     syncSpeakButtons,
     labelSpeakButtons,
-    playingKey: () => ttsKey,
+    playingKey: () => ttsKey || pendingKey,
     resetVoice,
   };
 }
