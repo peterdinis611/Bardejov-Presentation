@@ -98,7 +98,7 @@ test('play scrolls the chapter into view', async ({ page }) => {
 test('changing language resumes the chapter in the new tongue', async ({ page }) => {
   await openSite(page);
   await page.locator('.nav-speak[data-speak="gate"]').click();
-  expect((await lastSpoken(page)).text).toMatch(/Radničné námestie/);
+  await expect.poll(async () => (await lastSpoken(page))?.text || '').toMatch(/Radničné námestie/);
 
   await page.locator('#lingua-btn').click();
   await page.locator('#lingua-list [data-lang="en"]').click();

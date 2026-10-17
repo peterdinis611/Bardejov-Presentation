@@ -269,7 +269,22 @@
     "err500p": "A séta megállt. Próbálja a udvart még egyszer, vagy térjen a kőre, amíg még emlékszik.",
     "err500retry": "Újra",
     "err500cta": "Vissza a térre",
-    "extNew": "új ablakban nyílik"
+    "extNew": "új ablakban nyílik",
+    "hearIter": "Hallgasd az útvonalat",
+    "hearIterStop": "Állítsd le az útvonalat",
+    "planTip": "Innen {m} perc gyalog",
+    "accessSeason": "Szezonális",
+    "accessAgree": "Egyeztetéssel",
+    "chipDusk0t": "Alkony",
+    "chipDusk0p": "A kőburkolat még tartja az utolsó fényt.",
+    "chipDusk1t": "Fal",
+    "chipDusk1p": "A bástyák elcsendesednek — a sétányt hagyd nappalra.",
+    "chipDusk2t": "Tűz",
+    "chipDusk2p": "Oltárok és céh, amíg égnek a lámpák.",
+    "chipDusk3t": "Nap",
+    "chipDusk3p": "Rövid út: tér és külváros, ne a torony.",
+    "chipDusk4t": "Forrás",
+    "chipDusk4p": "Fürdő napnyugta után — más fény, ugyanaz az út."
   },
   "hints": [
     "Macskakövet rakok",
@@ -285,7 +300,10 @@
     "lessons": "Öt fejezet. Nyolc század. Egy tér. A Szent Egyed-bazilika tizenegy szárnyas oltárral és hetvenkét méteres toronnyal. Az ezerötszázötös városháza: gótikus alagsor, reneszánsz emelet, ma Sárosi Múzeum. Ötven céh, mindegyiknek telek a téren és szárny a bazilikában. A zsidó külváros a déli falakon túl. És a fürdő a Busov alatti völgyben, öt kilométerre északra. Minden fejezet séta, nem előadás.",
     "suburb": "A déli falakon túl maradt a zsidó külváros. Zsinagóga, mikve és beth hamidrás a tizennyolcadik századból. Az Unesco kétezerben a térrel együtt jegyezte be, mert nélküle a város képe hazudna. A zsinagóga még tartja a polikrómát a boltozaton. A mikve a terepszint alatt van. A tanulóház közvetlenül mellett állt. Ez nem függelék a gótikához. Ez a bejegyzés másik fele.",
     "walk": "Válasszák a nap hosszát. Két óra: a tér, a bazilika, a keleti falak. Fél nap hozzáadja a sánc körét és a zsidó külvárost. A teljes nap a kőtől a bártfafürdői forrásig vezet. A tér gyalogos. Az autót a falaknál hagyják.",
-    "eternity": "Amikor Sáros elcsendesül, megmarad az út a tértől a forrásig. Bártfafürdő öt kilométerre északra fekszik, a Busov alatti völgyben. Nyolc forrás, kolonád, Szlovákia legrégebbi skanzenje. Ide jöttek hallgatni, amikor a tér kimondta a magáét. A kapu nem zárul be mögöttük. Soha nem ugyanaz a fény."
+    "eternity": "Amikor Sáros elcsendesül, megmarad az út a tértől a forrásig. Bártfafürdő öt kilométerre északra fekszik, a Busov alatti völgyben. Nyolc forrás, kolonád, Szlovákia legrégebbi skanzenje. Ide jöttek hallgatni, amikor a tér kimondta a magáét. A kapu nem zárul be mögöttük. Soha nem ugyanaz a fény.",
+    "iter2h": "Két óra a kőburkolaton. A tér, a Szent Egyed-bazilika és a keleti falak. Kezdd a fórumon, menj fel a toronyba, térj vissza a bástyához. Az autót hagyd a sáncoknál. A tér gyalogos.",
+    "iterHalf": "Fél nap. A térhez és a bazilikához add a falak körét és a zsidó külvárost. A zsinagóga, a mikve és a tanulóház öt percre van délre a kaputól. A fal fél óra. Ez a teljes Unesco-alaprajz, még a fürdő előtt.",
+    "iterFull": "Egész nap. A kőburkolattól a külvároson át a bártfai fürdő forrásáig. Reggel városháza és torony, délután zsinagóga, este colonnade Busov alatt. Az egyes, kettes és ötös busz a Slovenskáról — tizenöt perc. A kapu nem záródik be mögötted."
   },
   "tour": [
     {
@@ -379,7 +397,8 @@
     "duskTower": "A toronynak még {m} perc fénye van",
     "duskRain": "Ma eső — városháza és oltárok, a falakat hagyd",
     "duskDown": "Az alkony már leesett — kő és külváros, a tornyot hagyd",
-    "duskLong": "Fény elég a toronyra és a falra"
+    "duskLong": "Fény elég a toronyra és a falra",
+    "lightTower": "Ma az utolsó toronymászás {t}-kor"
   },
   "hours": {
     "basWeek": "H–p 10:00–16:00",
@@ -452,14 +471,16 @@
       "lead": "Sáncok, kapuk és bástyák öve, amelyet a város még tart. A mag körüli út kb. 1,2 kilométer.",
       "body": "A Vastag bástya a legnagyobb szem. A gyilokjáróról látszik, miért fért be a tér, és miért maradt a külváros a falon túl.",
       "mins": "30 perc kör",
-      "how": "A keleti és déli szakasz a legolvashatóbb. Belépés a bástyáknál, enyhe terep."
+      "how": "A keleti és déli szakasz a legolvashatóbb. Belépés a bástyáknál, enyhe terep.",
+      "access": "Szezonális · ellenőrizd a TIK-et"
     },
     "synagogue": {
       "title": "Zsinagóga",
       "lead": "Barokk terem festett boltozattal. A zsidó külváros magja, amelyet az UNESCO a térrel együtt jegyzett be.",
       "body": "E nélkül az épület nélkül a bejegyzés hazudna. A déli falakon túli település nem függelék a gótikához — a város másik fele.",
       "mins": "25 perc a negyedben",
-      "how": "A térről a déli kapun, Domašínska a zsinagógához. Öt perc gyalog."
+      "how": "A térről a déli kapun, Domašínska a zsinagógához. Öt perc gyalog.",
+      "access": "Belső egyeztetéssel · TIK"
     },
     "mikve": {
       "title": "Mikve",

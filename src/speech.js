@@ -1,17 +1,22 @@
-/* Bardejov — dusk voices for the five spoken chapters. */
+/* Bardejov — dusk voices: pre-recorded MP3 when present, else Web Speech. */
+
+import { prepareSpeech, speechPitch, speechRate } from './say.js';
 
 const TTS_SKIP =
-  /zarvox|whisper|bells|cellos|boing|bad news|good news|deranged|trinoids|organ|wobble|jester|princess|junior|albert|bahh|bubbles|superstar|kathy|fred|compact|novelty/i;
+  /zarvox|whisper|bells|cellos|boing|bad news|good news|deranged|trinoids|organ|wobble|jester|princess|junior|albert|bahh|bubbles|superstar|kathy|fred|compact|novelty|pipe organ|reed|silence/i;
 const TTS_PREF = {
-  sk: ['zuzana', 'laura', 'google slovenčina', 'google slovensky'],
-  cs: ['iveta', 'zuzana', 'google čeština'],
-  en: ['daniel', 'serena', 'martha', 'google uk english', 'samantha', 'kate'],
-  pl: ['zosia', 'google polski'],
-  hu: ['tünde', 'tunde', 'google magyar'],
-  uk: ['lesya', 'lesja', 'google українська', 'google ukrainian'],
+  sk: ['laura', 'zuzana', 'google slovenčina', 'google slovensky', 'viktoria'],
+  cs: ['iveta', 'zuzana', 'vlasta', 'google čeština'],
+  en: ['daniel', 'serena', 'sonia', 'martha', 'google uk english', 'samantha', 'kate'],
+  pl: ['zosia', 'zofia', 'google polski'],
+  hu: ['tünde', 'tunde', 'noemi', 'google magyar'],
+  uk: ['lesya', 'lesja', 'polina', 'google українська', 'google ukrainian'],
 };
 
+const ITER_VOICE = { '2h': 'iter2h', half: 'iterHalf', full: 'iterFull' };
+
 export function createSpeech({
+  $,
   $$,
   duckDusk,
   getLang,
@@ -22,12 +27,15 @@ export function createSpeech({
   goToId,
   isTouring,
   endTour,
+  getIterKey,
 }) {
   let ttsUtter = null;
   let ttsVoice = null;
   let ttsVoiceLang = '';
   let ttsKey = '';
   let ttsKeep = 0;
+  let audioEl = null;
+  const audioKnown = new Map();
 
   function clearTtsKeep() {
     if (ttsKeep) {
@@ -35,10 +43,20 @@ export function createSpeech({
       ttsKeep = 0;
     }
   }
+  function stopAudio() {
+    if (!audioEl) return;
+    try {
+      audioEl.pause();
+      audioEl.removeAttribute('src');
+      audioEl.load();
+    } catch {}
+    audioEl = null;
+  }
   function stopSpeech() {
     ttsUtter = null;
     ttsKey = '';
     clearTtsKeep();
+    stopAudio();
     duckDusk(false);
     try {
       window.speechSynthesis?.cancel();
@@ -61,15 +79,17 @@ export function createSpeech({
   function scoreVoice(v, loc, prefix, prefs) {
     const code = (v.lang || '').toLowerCase().replace('_', '-');
     const name = v.name || '';
+    const low = name.toLowerCase();
     if (TTS_SKIP.test(name)) return -100;
     let s = -1;
     if (code === loc) s = 90;
     else if (code.startsWith(`${prefix}-`) || code === prefix) s = 55;
     else return -1;
-    if (prefs.some((p) => name.toLowerCase().includes(p))) s += 36;
-    if (/premium|enhanced|neural|natural|online \(natural\)|google|microsoft/i.test(name)) s += 22;
-    if (v.localService) s += 8;
-    if (/compact/i.test(name)) s -= 24;
+    if (prefs.some((p) => low.includes(p))) s += 42;
+    if (/neural|natural|premium|enhanced|online \(natural\)|siri/i.test(low)) s += 32;
+    else if (/google|microsoft|apple/i.test(low)) s += 20;
+    if (v.localService) s += 10;
+    if (/compact|eloquence|novelty/i.test(low)) s -= 30;
     return s;
   }
   function pickVoice() {
@@ -92,30 +112,88 @@ export function createSpeech({
     ttsVoiceLang = loc;
     return best;
   }
-  function prepareSpeech(text) {
-    return String(text || '')
-      .replace(/UNESCO|ЮНЕСКО/g, 'Unesco')
-      .replace(/[·•]/g, ', ')
-      .replace(/[—–]/g, ', ')
-      .replace(/\s+/g, ' ')
-      .trim();
+  function audioUrl(key) {
+    return `${import.meta.env.BASE_URL}audio/${getLang()}-${key}.mp3`;
   }
-  function speakLine(text, key) {
+  async function playAudio(key) {
+    const cacheKey = `${getLang()}:${key}`;
+    if (audioKnown.get(cacheKey) === false) return false;
+    const url = audioUrl(key);
+    if (audioKnown.get(cacheKey) !== true) {
+      try {
+        const res = await fetch(url, { method: 'HEAD', cache: 'force-cache' });
+        if (!res.ok) {
+          audioKnown.set(cacheKey, false);
+          return false;
+        }
+      } catch {
+        audioKnown.set(cacheKey, false);
+        return false;
+      }
+      audioKnown.set(cacheKey, true);
+    }
+    return new Promise((resolve) => {
+      const a = new Audio();
+      a.preload = 'auto';
+      let settled = false;
+      const fail = () => {
+        if (settled) return;
+        settled = true;
+        audioKnown.set(cacheKey, false);
+        resolve(false);
+      };
+      const ok = () => {
+        if (settled) return;
+        settled = true;
+        try {
+          window.speechSynthesis?.cancel();
+        } catch {}
+        clearTtsKeep();
+        stopAudio();
+        audioEl = a;
+        ttsUtter = null;
+        ttsKey = key;
+        const done = () => {
+          if (audioEl !== a) return;
+          audioEl = null;
+          ttsKey = '';
+          duckDusk(false);
+          syncSpeakButtons();
+        };
+        a.addEventListener('ended', done, { once: true });
+        a.addEventListener('error', done, { once: true });
+        duckDusk(true);
+        a.play()
+          .then(() => {
+            syncSpeakButtons();
+            resolve(true);
+          })
+          .catch(fail);
+      };
+      a.addEventListener('canplaythrough', ok, { once: true });
+      a.addEventListener('error', fail, { once: true });
+      a.src = url;
+      window.setTimeout(fail, 1200);
+    });
+  }
+  function speakSynth(text, key) {
     if (!window.speechSynthesis) return;
-    const line = prepareSpeech(text);
+    const lang = getLang();
+    const line = prepareSpeech(text, lang);
     if (!line) return;
     const synth = window.speechSynthesis;
     if (!synth.getVoices().length) {
       warmVoices();
       const retry = () => {
         synth.removeEventListener('voiceschanged', retry);
-        speakLine(line, key);
+        speakSynth(text, key);
       };
       synth.addEventListener('voiceschanged', retry);
       return;
     }
     try {
       synth.cancel();
+      stopAudio();
       const u = new SpeechSynthesisUtterance(line);
       ttsUtter = u;
       ttsKey = key || '';
@@ -126,9 +204,8 @@ export function createSpeech({
       } else {
         u.lang = locale();
       }
-      const lang = getLang();
-      u.rate = lang === 'en' || lang === 'cs' ? 0.94 : 0.91;
-      u.pitch = 0.96;
+      u.rate = speechRate(lang);
+      u.pitch = speechPitch(lang);
       u.volume = 1;
       const done = () => {
         if (ttsUtter !== u) return;
@@ -160,12 +237,28 @@ export function createSpeech({
       syncSpeakButtons();
     }
   }
+  async function speakLine(text, key) {
+    if (key) {
+      const played = await playAudio(key);
+      if (played) return;
+    }
+    speakSynth(text, key);
+  }
   function syncSpeakButtons() {
+    const onKey = ttsKey;
     $$('.nav-speak').forEach((b) => {
-      const on = !!(ttsUtter && ttsKey && ttsKey === b.getAttribute('data-speak'));
+      const on = !!(onKey && onKey === b.getAttribute('data-speak'));
       b.classList.toggle('is-on', on);
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
+    const hear = $('#iter-hear');
+    if (hear) {
+      const iterKey = ITER_VOICE[getIterKey?.() || '2h'] || 'iter2h';
+      const on = !!(onKey && onKey === iterKey);
+      hear.classList.toggle('is-on', on);
+      hear.setAttribute('aria-pressed', on ? 'true' : 'false');
+      hear.textContent = ui(on ? 'hearIterStop' : 'hearIter');
+    }
     labelSpeakButtons();
   }
   function labelSpeakButtons() {
@@ -176,26 +269,40 @@ export function createSpeech({
       b.setAttribute('aria-label', verb + (name ? ` — ${name}` : ''));
     });
   }
-  function speakChapter(id, scroll) {
+  async function speakChapter(id, scroll) {
     if (!id) return;
     if (isTouring()) endTour();
-    if (ttsKey === id && ttsUtter) {
+    if (ttsKey === id && (ttsUtter || audioEl)) {
       stopSpeech();
       return;
     }
-    if (scroll !== false) goToId(id);
+    if (scroll !== false) goToId(id.startsWith('iter') ? 'walk' : id);
     const text = pack().voice?.[id] || fallbackPack().voice?.[id];
-    speakLine(text, id);
+    await speakLine(text, id);
+  }
+  async function speakIter() {
+    if (isTouring()) endTour();
+    const iter = getIterKey?.() || '2h';
+    const key = ITER_VOICE[iter] || 'iter2h';
+    if (ttsKey === key && (ttsUtter || audioEl)) {
+      stopSpeech();
+      return;
+    }
+    goToId('walk');
+    const text = pack().voice?.[key] || fallbackPack().voice?.[key] || pack().voice?.walk;
+    await speakLine(text, key);
   }
 
   function resetVoice() {
     ttsVoice = null;
     ttsVoiceLang = '';
+    audioKnown.clear();
   }
 
   return {
     speakLine,
     speakChapter,
+    speakIter,
     stopSpeech,
     warmVoices,
     syncSpeakButtons,

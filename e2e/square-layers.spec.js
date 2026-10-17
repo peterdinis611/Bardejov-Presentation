@@ -30,13 +30,11 @@ test('GPS demo lights FORUM and SUBURBIUM on the plan', async ({ page }) => {
 test('arriving at a zone speaks its chapter once', async ({ page }) => {
   await mockSpeech(page);
   await openSite(page, '/?lang=sk&here=forum');
-  const first = await lastSpoken(page);
-  expect(first?.text).toMatch(/Radničné námestie/);
+  await expect.poll(async () => (await lastSpoken(page))?.text || '').toMatch(/Radničné námestie/);
 
   await page.goto('/?lang=sk&here=suburb');
   await page.locator('#pre').waitFor({ state: 'hidden', timeout: 8_000 });
-  const second = await lastSpoken(page);
-  expect(second?.text).toMatch(/predmestie|synagóg/i);
+  await expect.poll(async () => (await lastSpoken(page))?.text || '').toMatch(/predmestie|synagóg/i);
 });
 
 test('pocket ticket carries prices, access and map links', async ({ page }) => {
@@ -95,6 +93,30 @@ test('itinerary sits in the menu, chips and memory anchors', async ({ page }) =>
   await expect(page.locator('#walk')).toBeInViewport();
   await page.locator('.chip[data-chip="4"]').click();
   await expect(page.locator('#eternity')).toBeInViewport();
+});
+
+test('hear route, plan focus tip and access badge', async ({ page }) => {
+  await mockSpeech(page);
+  await openSite(page, '/?lang=sk#walk');
+  await expect(page.locator('#iter-hear')).toBeVisible();
+  await page.locator('#iter-hear').click();
+  await expect(page.locator('#iter-hear')).toHaveClass(/is-on/);
+  await expect
+    .poll(async () => (await lastSpoken(page))?.text || '')
+    .toMatch(/Dve hodiny|námestie|bazilika/i);
+
+  await page.locator('#plan [data-place="basilica"]').click();
+  await expect(page.locator('#plan [data-stop="basilica"]')).toHaveClass(/is-focus/);
+  await expect(page.locator('#plan-tip')).toBeVisible();
+  await expect(page.locator('#plan-tip')).toHaveText(/min/i);
+  await expect(page.locator('#sheet-access')).toHaveAttribute('hidden', '');
+  await page.locator('#sheet [data-close]').first().click();
+
+  await page.locator('#plan [data-place="walls"]').click();
+  await expect(page.locator('#sheet-access')).not.toHaveAttribute('hidden', '');
+  await expect(page.locator('#sheet-access')).toHaveText(/Sezónne|TIK/i);
+
+  await expect(page.locator('#light-tower')).toBeVisible();
 });
 
 test('PWA manifest and service worker are published', async ({ page }) => {

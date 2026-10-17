@@ -269,7 +269,22 @@
     "err500p": "Prohlídka se zastavila. Zkuste dvůr ještě jednou, nebo se vraťte na dlažbu, dokud kámen ještě pamatuje.",
     "err500retry": "Zkusit znovu",
     "err500cta": "Zpět na náměstí",
-    "extNew": "otevře se v novém okně"
+    "extNew": "otevře se v novém okně",
+    "hearIter": "Poslechnout trasu",
+    "hearIterStop": "Zastavit trasu",
+    "planTip": "Odtud {m} min pěšky",
+    "accessSeason": "Sezónně",
+    "accessAgree": "Po dohodě",
+    "chipDusk0t": "Soumrak",
+    "chipDusk0p": "Dlažba ještě drží poslední světlo.",
+    "chipDusk1t": "Zeď",
+    "chipDusk1p": "Bašty v tichu — ochoz nechte na den.",
+    "chipDusk2t": "Oheň",
+    "chipDusk2p": "Oltáře a cech, dokud svítí lampy.",
+    "chipDusk3t": "Den",
+    "chipDusk3p": "Zkratka: náměstí a předměstí, ne věž.",
+    "chipDusk4t": "Pramen",
+    "chipDusk4p": "Lázně po západu — jiné světlo, táž cesta."
   },
   "hints": [
     "Kladu kočičí hlavy",
@@ -285,7 +300,10 @@
     "lessons": "Pět kapitol. Osm století. Jedno náměstí. Bazilika svatého Jiljí s jedenácti křídlovými oltáři a věží dvaasedmdesát metrů. Radnice z roku patnáct set pět: gotický suterén, renesanční patro, dnes Šarišské muzeum. Padesát cechů, které měly parcelu na náměstí a křídlo v bazilice. Židovské předměstí za jižními hradbami. A lázně v údolí pod Busovem, pět kilometrů na sever. Každá kapitola je procházka, ne přednáška.",
     "suburb": "Za jižními hradbami zůstalo židovské předměstí. Synagoga, mikve a beth hamidraš z osmnáctého století. Unesco ho roku dva tisíce zapsalo spolu s náměstím, protože bez něj by obraz města lhal. Synagoga ještě drží polychromii na klenbě. Mikve je pod terénem. Studovna stála těsně vedle. Tohle není příloha ke gotice. Je to druhá polovina zápisu.",
     "walk": "Vyberte délku dne. Dvě hodiny: náměstí, bazilika, východní hradby. Půl dne přidá okruh zdi a židovské předměstí. Celý den vede z dlažby až k prameni v Bardejovských lázních. Náměstí je pěší. Auta nechte u hradeb.",
-    "eternity": "Když Šariš ztichne, zůstává cesta z náměstí k prameni. Bardejovské lázně leží pět kilometrů na sever, v údolí pod Busovem. Osm pramenů, kolonáda, nejstarší skanzen na Slovensku. Sem se chodilo mlčet, když náměstí dohovořilo. Brána se za vámi nezavírá. Nikdy to není totéž světlo."
+    "eternity": "Když Šariš ztichne, zůstává cesta z náměstí k prameni. Bardejovské lázně leží pět kilometrů na sever, v údolí pod Busovem. Osm pramenů, kolonáda, nejstarší skanzen na Slovensku. Sem se chodilo mlčet, když náměstí dohovořilo. Brána se za vámi nezavírá. Nikdy to není totéž světlo.",
+    "iter2h": "Dvě hodiny na dlažbě. Náměstí, bazilika svatého Jiljí a východní hradby. Začněte na fóru, vystoupejte na věž, vraťte se k baště. Auta nechte u zdí. Náměstí je pěší.",
+    "iterHalf": "Půl dne. K náměstí a bazilice přidáte okruh hradeb a židovské předměstí. Synagoga, mikve a studovna leží pět minut jižně od brány. Zeď obejdete za půl hodiny. Tohle je celá osnova zápisu Unesco, ještě před lázněmi.",
+    "iterFull": "Celý den. Z dlažby přes předměstí až k prameni v Bardejovských Lázních. Ráno radnice a věž, odpoledne synagoga, večer kolonáda pod Busovem. MHD linky jedna, dvě a pět ze Slovenské — patnáct minut. Brána se za vámi nezavírá."
   },
   "tour": [
     {
@@ -379,7 +397,8 @@
     "duskTower": "Věž ještě {m} min světla",
     "duskRain": "Dnes déšť — radnice a oltáře, hradby nechte",
     "duskDown": "Soumrak už padl — dlažba a předměstí, věž nechte",
-    "duskLong": "Světla dost na věž i zeď"
+    "duskLong": "Světla dost na věž i zeď",
+    "lightTower": "Dnes poslední výstup na věž v {t}"
   },
   "hours": {
     "basWeek": "Po–pá 10:00–16:00",
@@ -452,14 +471,16 @@
       "lead": "Pás zdí, bran a bašt, který město ještě drží. Okruh kolem jádra má přibližně 1,2 kilometru.",
       "body": "Hrubá bašta je největší článek. Z ochozů je vidět, proč se náměstí vešlo dovnitř a předměstí zůstalo za zdí.",
       "mins": "30 min okruh",
-      "how": "Východní a jižní úsek jsou nejčitelnější. Vstup u bašt, terén mírný."
+      "how": "Východní a jižní úsek jsou nejčitelnější. Vstup u bašt, terén mírný.",
+      "access": "Sezónně · ověřte TIK"
     },
     "synagogue": {
       "title": "Synagoga",
       "lead": "Barokní síň s malovanou klenbou. Jádro židovského předměstí, které UNESCO zapsalo spolu s náměstím.",
       "body": "Bez této stavby by zápis lhal. Osada za jižními hradbami není příloha ke gotice — je to druhá polovina města.",
       "mins": "25 min ve čtvrti",
-      "how": "Z náměstí jižní branou, Domašínskou k synagoze. Pět minut pěšky."
+      "how": "Z náměstí jižní branou, Domašínskou k synagoze. Pět minut pěšky.",
+      "access": "Interiér po dohodě · TIK"
     },
     "mikve": {
       "title": "Mikve",

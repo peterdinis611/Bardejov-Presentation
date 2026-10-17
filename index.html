@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preload" as="image" type="image/avif" href="/assets/square-wide-800.avif" fetchpriority="high" imagesrcset="/assets/square-wide-800.avif 800w, /assets/square-wide-1280.avif 1280w, /assets/square-wide.avif 1920w" imagesizes="100vw">
 <title>Bardejov UNESCO — námestie, bazilika sv. Egídia a kúpele</title>
 <meta name="description" content="Navštívte UNESCO Bardejov: Radničné námestie, bazilika sv. Egídia, mestské hradby, židovské predmestie a Bardejovské Kúpele. Sprievodca slobodným kráľovským mestom na Šariši.">
 <meta name="keywords" content="Bardejov, UNESCO Bardejov, Radničné námestie, bazilika sv. Egídia, Bardejovské Kúpele, Šariš, slobodné kráľovské mesto, hradby Bardejov, židovské predmestie, synagóga Bardejov, Slovensko, Prešov">
@@ -64,7 +65,6 @@ body.is-locked{overflow:hidden;height:100dvh}
 .pre-bg,.hero-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 42%}
 .hero{position:relative;min-height:100dvh}
 </style>
-<link rel="preload" as="image" type="image/avif" href="/assets/square-wide-800.avif" fetchpriority="high" imagesrcset="/assets/square-wide-800.avif 800w, /assets/square-wide-1280.avif 1280w, /assets/square-wide.avif 1920w" imagesizes="100vw">
 </head>
 <body class="is-locked">
 
@@ -79,14 +79,14 @@ body.is-locked{overflow:hidden;height:100dvh}
     <picture>
       <source type="image/avif" srcset="/assets/square-wide-800.avif 800w, /assets/square-wide-1280.avif 1280w, /assets/square-wide.avif 1920w" sizes="100vw">
       <source type="image/webp" srcset="/assets/square-wide-800.webp 800w, /assets/square-wide-1280.webp 1280w, /assets/square-wide.webp 1920w" sizes="100vw">
-      <img class="pre-bg" src="/assets/square-wide.jpg" alt="" width="1920" height="1440" fetchpriority="high" decoding="async">
+      <img class="pre-bg" src="/assets/square-wide-800.webp" alt="" width="1920" height="1440" fetchpriority="high" decoding="sync">
     </picture>
     <div class="pre-veil"></div>
     <div class="pre-plate">
       <picture>
         <source type="image/avif" srcset="/assets/basilica-800.avif">
         <source type="image/webp" srcset="/assets/basilica-800.webp">
-        <img id="pre-shot" src="/assets/basilica.jpg" alt="" width="800" height="1200" decoding="async" fetchpriority="low">
+        <img id="pre-shot" src="/assets/basilica-800.webp" alt="" width="800" height="1200" decoding="async" fetchpriority="low">
       </picture>
     </div>
     <svg aria-hidden="true" class="pre-skyline" viewBox="0 0 900 200" fill="none" preserveAspectRatio="xMidYMax meet">
@@ -208,7 +208,7 @@ document.body.classList.remove('is-locked');
   <picture class="hero-plate" aria-hidden="true">
     <source type="image/avif" srcset="/assets/square-wide-800.avif 800w, /assets/square-wide-1280.avif 1280w, /assets/square-wide.avif 1920w" sizes="100vw">
     <source type="image/webp" srcset="/assets/square-wide-800.webp 800w, /assets/square-wide-1280.webp 1280w, /assets/square-wide.webp 1920w" sizes="100vw">
-    <img class="hero-bg" src="/assets/square-wide.jpg" alt="" width="1920" height="1440" fetchpriority="high" decoding="async">
+    <img class="hero-bg" src="/assets/square-wide-800.webp" alt="" width="1920" height="1440" decoding="async">
   </picture>
   <div class="hero-top">
     <div class="eyebrow" data-rv="fade"><span class="dot"></span> <span data-i18n="ch00">Kapitola 00 — Skrytá brána</span></div>
@@ -817,7 +817,10 @@ document.body.classList.remove('is-locked');
       <button class="itab" type="button" role="tab" aria-selected="false" data-iter="half" data-cursor data-i18n="iterHalf">Pol dňa</button>
       <button class="itab" type="button" role="tab" aria-selected="false" data-iter="full" data-cursor data-i18n="iterFull">Celý deň</button>
     </div>
-    <button type="button" class="iter-share" id="iter-share" data-cursor data-i18n="shareIter">Pošli dĺžku dňa</button>
+    <div class="iter-actions">
+      <button type="button" class="iter-hear" id="iter-hear" data-cursor aria-pressed="false" data-i18n="hearIter">Počuj trasu</button>
+      <button type="button" class="iter-share" id="iter-share" data-cursor data-i18n="shareIter">Pošli dĺžku dňa</button>
+    </div>
   </div>
   <div class="walk-grid">
     <div class="plan" data-rv="up">
@@ -853,6 +856,7 @@ document.body.classList.remove('is-locked');
         </g>
       </svg>
       <p class="plan-cap lat" id="plan-cap">FORUM · 2 HORAE</p>
+      <p class="plan-tip" id="plan-tip" hidden></p>
     </div>
     <div class="walk-side">
       <ol class="stops" id="stops"></ol>
@@ -864,6 +868,7 @@ document.body.classList.remove('is-locked');
         </header>
         <p class="wx" data-wx>Bardejov · súmrak Šariša</p>
         <p class="dusk-hint" data-dusk-hint hidden></p>
+        <p class="light-tower" id="light-tower" hidden></p>
         <dl>
           <div><dt data-i18n="practHall">Radnica — múzeum</dt><dd id="hrs-hall">Ut–ne, sezónne 8:30–16:30</dd></div>
           <div><dt data-i18n="practFee">Vstupné radnica</dt><dd data-i18n="practFeeD">Leto 6 € · zima 5 € · zľava 3 €</dd></div>
@@ -993,6 +998,7 @@ document.body.classList.remove('is-locked');
         <span id="sheet-mins"></span>
         <span id="sheet-how"></span>
       </div>
+      <p class="sheet-access" id="sheet-access" hidden></p>
     </div>
   </aside>
 </div>

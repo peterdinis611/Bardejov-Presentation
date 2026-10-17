@@ -1,4 +1,4 @@
-import { duckDusk, duskWanted, setDusk, syncDuskButton } from './dusk.js';
+import { duckDusk, duskWanted, playThreshold, setDusk, syncDuskButton } from './dusk.js';
 import { loadCyrillicFonts } from './fonts.js';
 import { wireHere, ZONE_CHAPTER } from './here.js';
 import './styles.css';
@@ -224,12 +224,15 @@ import { createWalk, ITERS } from './walk.js';
   const {
     speakLine,
     speakChapter,
+    speakIter,
     stopSpeech,
     warmVoices,
     labelSpeakButtons,
+    syncSpeakButtons,
     playingKey,
     resetVoice,
   } = createSpeech({
+    $,
     $$,
     duckDusk,
     getLang: () => lang,
@@ -240,26 +243,29 @@ import { createWalk, ITERS } from './walk.js';
     goToId,
     isTouring: () => touring,
     endTour,
-  });
-  const { paintHoursAndWx, loadWeather, iterFromQuery, shareIter, setIter } = createWalk({
-    $,
-    $$,
-    pack,
-    fallbackPack,
-    fmt,
-    ui,
-    getLang: () => lang,
     getIterKey: () => iterKey,
-    setIterKey: (k) => {
-      iterKey = k;
-    },
-    getWxSnap: () => wxSnap,
-    setWxSnap: (v) => {
-      wxSnap = v;
-    },
-    openSheet,
-    iterData,
   });
+  const { paintHoursAndWx, loadWeather, iterFromQuery, shareIter, setIter, focusStop } = createWalk(
+    {
+      $,
+      $$,
+      pack,
+      fallbackPack,
+      fmt,
+      ui,
+      getLang: () => lang,
+      getIterKey: () => iterKey,
+      setIterKey: (k) => {
+        iterKey = k;
+      },
+      getWxSnap: () => wxSnap,
+      setWxSnap: (v) => {
+        wxSnap = v;
+      },
+      openSheet,
+      iterData,
+    }
+  );
 
   function openSheet(id, compact) {
     const d = catalog(id);
@@ -276,6 +282,13 @@ import { createWalk, ITERS } from './walk.js';
     $('#sheet-copy').textContent = d.body || '';
     $('#sheet-mins').textContent = d.mins || '';
     $('#sheet-how').textContent = d.how || '';
+    const access = $('#sheet-access');
+    if (access) {
+      const note = d.access || '';
+      access.hidden = !note;
+      access.textContent = note;
+      access.classList.toggle('is-season', /sezón|season|saison|sezon|szezon/i.test(note));
+    }
     sheet.classList.toggle('compact', !!compact);
     sheet.classList.add('on');
     sheet.setAttribute('aria-hidden', 'false');
@@ -398,7 +411,18 @@ import { createWalk, ITERS } from './walk.js';
   }
 
   function enterZone(zone) {
-    const chapter = ZONE_CHAPTER[zone?.id];
+    if (!zone?.id) return;
+    if (zone.id === 'forum') {
+      try {
+        if (!sessionStorage.getItem('bv-threshold')) {
+          sessionStorage.setItem('bv-threshold', '1');
+          playThreshold().catch(() => {});
+        }
+      } catch {
+        playThreshold().catch(() => {});
+      }
+    }
+    const chapter = ZONE_CHAPTER[zone.id];
     if (!chapter || spokeZones.has(zone.id)) return;
     spokeZones.add(zone.id);
     try {
@@ -646,6 +670,7 @@ import { createWalk, ITERS } from './walk.js';
     applyI18n();
     paintHoursAndWx();
     setIter(iterKey);
+    syncSpeakButtons();
     if (hereApi) hereApi.refresh();
     if (sheetOpen && sheetId) openSheet(sheetId, $('#sheet')?.classList.contains('compact'));
     if (touring) lastCaption = '';
@@ -1250,7 +1275,11 @@ import { createWalk, ITERS } from './walk.js';
       }
     );
     $$('#plan [data-place]').forEach((el) => {
-      el.addEventListener('click', () => openSheet(el.getAttribute('data-place')));
+      el.addEventListener('click', () => {
+        const place = el.getAttribute('data-place');
+        focusStop(place);
+        openSheet(place);
+      });
     });
     $$('[data-guild]').forEach((el) => {
       el.addEventListener('click', (e) => {
@@ -1274,8 +1303,13 @@ import { createWalk, ITERS } from './walk.js';
       el.addEventListener('click', () => openSheet(el.getAttribute('data-era'), true));
     });
     $$('.itab').forEach((el) => {
-      el.addEventListener('click', () => setIter(el.getAttribute('data-iter')));
+      el.addEventListener('click', () => {
+        setIter(el.getAttribute('data-iter'));
+        syncSpeakButtons();
+      });
     });
+    const hear = $('#iter-hear');
+    if (hear) hear.addEventListener('click', () => speakIter());
     $$('#sheet [data-close]').forEach((el) => {
       el.addEventListener('click', closeSheet);
     });
@@ -1385,24 +1419,119 @@ import { createWalk, ITERS } from './walk.js';
             source.remove();
           });
         }
-        const fallback = img.getAttribute('src');
-        if (fallback && img.dataset.fb !== '1') {
-          img.dataset.fb = '1';
-          img.src = fallback;
-        }
+        const cur = img.getAttribute('src') || img.dataset.src || '';
+        if (!cur || img.dataset.fb === '1') return;
+        img.dataset.fb = '1';
+        const jpg = cur
+          .replace(/-\d+\.(avif|webp)$/i, '.jpg')
+          .replace(/\.(avif|webp)$/i, '.jpg');
+        img.src = jpg !== cur ? jpg : cur;
       });
     });
+  }
+
+  function wireLazyAltars() {
+    const sec = $('#altars');
+    if (!sec) return;
+    const pics = $$('picture', sec);
+    if (!pics.length) return;
+    pics.forEach((pic) => {
+      $$('source', pic).forEach((s) => {
+        const set = s.getAttribute('srcset');
+        if (!set) return;
+        s.dataset.srcset = set;
+        s.removeAttribute('srcset');
+      });
+      const img = $('img', pic);
+      if (!img) return;
+      const src = img.getAttribute('src');
+      if (!src) return;
+      img.dataset.src = src;
+      img.removeAttribute('src');
+    });
+    const hydrate = () => {
+      pics.forEach((pic) => {
+        $$('source', pic).forEach((s) => {
+          if (s.dataset.srcset) s.setAttribute('srcset', s.dataset.srcset);
+        });
+        const img = $('img', pic);
+        if (img?.dataset.src && !img.getAttribute('src')) img.src = img.dataset.src;
+      });
+    };
+    if (!('IntersectionObserver' in window)) {
+      hydrate();
+      return;
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        io.disconnect();
+        hydrate();
+      },
+      { rootMargin: '220px 0px' }
+    );
+    io.observe(sec);
+  }
+
+  function waitHeroPaint() {
+    const img = $('.pre-bg');
+    if (!img) return Promise.resolve();
+    setLoad(28);
+    const settle = () => {
+      setLoad(86);
+      if (typeof img.decode !== 'function') return Promise.resolve();
+      return img.decode().then(
+        () => setLoad(94),
+        () => {}
+      );
+    };
+    if (img.complete && img.naturalWidth > 0) return settle();
+    return new Promise((resolve) => {
+      let done = false;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        settle().then(resolve);
+      };
+      img.addEventListener('load', finish, { once: true });
+      img.addEventListener('error', finish, { once: true });
+      setTimeout(finish, 1400);
+    });
+  }
+
+  function warmAheadPhotos() {
+    const later = window.requestIdleCallback || ((fn) => setTimeout(fn, 700));
+    later(() => {
+      const urls = [
+        asset('assets/square-800.avif'),
+        asset('assets/basilica-800.avif'),
+        asset('assets/then-800.avif'),
+        asset('assets/walls-800.avif'),
+      ];
+      urls.forEach((href) => {
+        if (document.head.querySelector(`link[rel="preload"][href="${href}"]`)) return;
+        const link = document.createElement('link');
+        link.rel = 'preload';
+        link.as = 'image';
+        link.type = 'image/avif';
+        link.href = href;
+        document.head.appendChild(link);
+      });
+    }, { timeout: 1800 });
   }
 
   function ready() {
     document.body.classList.remove('is-locked');
     preEl.classList.add('done');
     recoverBrokenPhotos();
+    wireLazyAltars();
+    warmAheadPhotos();
     measure();
     onScroll();
     wireReveals();
     wireForeground();
     setIter(iterFromQuery());
+    syncSpeakButtons();
     const laterWx = window.requestIdleCallback || ((fn) => setTimeout(fn, 2000));
     laterWx(() => loadWeather(), { timeout: 2500 });
     registerPwa();
@@ -1434,18 +1563,13 @@ import { createWalk, ITERS } from './walk.js';
     window.addEventListener('resize', onResize);
     window.visualViewport?.addEventListener('resize', onResize);
     let started = false;
-    const start = () => {
+    const start = async () => {
       if (started) return;
       started = true;
       requestAnimationFrame(loop);
-      let dismissed = false;
-      const dismiss = () => {
-        if (dismissed) return;
-        dismissed = true;
-        setLoad(100);
-        setTimeout(ready, 120);
-      };
-      dismiss();
+      await waitHeroPaint();
+      setLoad(100);
+      setTimeout(ready, 100);
     };
     start();
   }

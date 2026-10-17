@@ -269,7 +269,22 @@
     "err500p": "Spacer się zatrzymał. Spróbujcie dziedzińca jeszcze raz albo wróćcie na bruk, póki kamień jeszcze pamięta.",
     "err500retry": "Spróbować ponownie",
     "err500cta": "Wrócić na rynek",
-    "extNew": "otwiera się w nowym oknie"
+    "extNew": "otwiera się w nowym oknie",
+    "hearIter": "Posłuchaj trasy",
+    "hearIterStop": "Zatrzymaj trasę",
+    "planTip": "Stąd {m} min pieszo",
+    "accessSeason": "Sezonowo",
+    "accessAgree": "Po uzgodnieniu",
+    "chipDusk0t": "Zmierzch",
+    "chipDusk0p": "Bruk jeszcze trzyma ostatnie światło.",
+    "chipDusk1t": "Mur",
+    "chipDusk1p": "Baszty milczą — ganek zostaw na dzień.",
+    "chipDusk2t": "Ogień",
+    "chipDusk2p": "Ołtarze i cech, póki świecą lampy.",
+    "chipDusk3t": "Dzień",
+    "chipDusk3p": "Skrót: rynek i przedmieście, nie wieża.",
+    "chipDusk4t": "Źródło",
+    "chipDusk4p": "Uzdrowisko po zachodzie — inne światło, ta sama droga."
   },
   "hints": [
     "Kładę kocie łby",
@@ -285,7 +300,10 @@
     "lessons": "Pięć rozdziałów. Osiem stuleci. Jeden rynek. Bazylika świętego Idziego z jedenastoma ołtarzami skrzydłowymi i wieżą siedemdziesiąt dwa metry. Ratusz z roku piętnaście zero pięć: gotycka piwnica, renesansowe piętro, dziś Muzeum Szaryskie. Pięćdziesiąt cechów, każdy z parcelą na rynku i skrzydłem w bazylice. Żydowskie przedmieście za południowymi murami. I uzdrowisko w dolinie pod Busowem, pięć kilometrów na północ. Każdy rozdział to spacer, nie wykład.",
     "suburb": "Za południowymi murami zostało żydowskie przedmieście. Synagoga, mikwe i beth hamidrasz z osiemnastego wieku. Unesco wpisało je wraz z rynkiem w roku dwa tysiące, bo bez niego obraz miasta kłamałby. Synagoga wciąż trzyma polichromię na sklepieniu. Mikwe leży pod poziomem ulicy. Dom nauki stał tuż obok. To nie dopisek do gotyku. To druga połowa wpisu.",
     "walk": "Wybierzcie długość dnia. Dwie godziny: rynek, bazylika, wschodnie mury. Pół dnia dodaje obwód wału i żydowskie przedmieście. Cały dzień prowadzi z bruku do źródła w Bardejovské Kúpele. Rynek jest pieszy. Samochód zostawcie przy murach.",
-    "eternity": "Gdy Szarysz cichnie, zostaje droga z rynku do źródła. Bardejovské Kúpele leżą pięć kilometrów na północ, w dolinie pod Busowem. Osiem źródeł, kolumnada, najstarszy skansen na Słowacji. Tu przychodzono milczeć, gdy rynek skończył mówić. Brama nie zamyka się za wami. Nigdy to nie to samo światło."
+    "eternity": "Gdy Szarysz cichnie, zostaje droga z rynku do źródła. Bardejovské Kúpele leżą pięć kilometrów na północ, w dolinie pod Busowem. Osiem źródeł, kolumnada, najstarszy skansen na Słowacji. Tu przychodzono milczeć, gdy rynek skończył mówić. Brama nie zamyka się za wami. Nigdy to nie to samo światło.",
+    "iter2h": "Dwie godziny na bruku. Rynek, bazylika św. Idziego i wschodnie mury. Zacznij od forum, wejdź na wieżę, wróć do baszty. Samochód zostaw przy wałach. Rynek jest pieszy.",
+    "iterHalf": "Pół dnia. Do rynku i bazyliki dodaj obwód murów i żydowskie przedmieście. Synagoga, mykwa i beth hamidrasz leżą pięć minut na południe od bramy. Mur zajmie pół godziny. To cały plan Unesco, jeszcze przed uzdrowiskiem.",
+    "iterFull": "Cały dzień. Z bruku przez przedmieście aż do źródła w Uzdrowisku Bardejów. Rano ratusz i wieża, po południu synagoga, wieczorem kolumnada pod Busovem. Autobusy jeden, dwa i pięć ze Słowackiej — piętnaście minut. Brama nie zamyka się za tobą."
   },
   "tour": [
     {
@@ -379,7 +397,8 @@
     "duskTower": "Wieża ma jeszcze {m} min światła",
     "duskRain": "Dziś deszcz — ratusz i ołtarze, mury odłóż",
     "duskDown": "Zmierzch już padł — bruk i przedmieście, wieżę odłóż",
-    "duskLong": "Światła dość na wieżę i mur"
+    "duskLong": "Światła dość na wieżę i mur",
+    "lightTower": "Dziś ostatnie wejście na wieżę o {t}"
   },
   "hours": {
     "basWeek": "Pn–pt 10:00–16:00",
@@ -452,14 +471,16 @@
       "lead": "Pas wałów, bram i baszt, który miasto wciąż trzyma. Okrążenie jądra ma około 1,2 kilometra.",
       "body": "Gruba baszta jest największym ogniwem. Z ganku widać, czemu rynek zmieścił się wewnątrz, a przedmieście zostało za murem.",
       "mins": "30 min okrążenie",
-      "how": "Odcinek wschodni i południowy są najczytelniejsze. Wejście przy basztach, teren łagodny."
+      "how": "Odcinek wschodni i południowy są najczytelniejsze. Wejście przy basztach, teren łagodny.",
+      "access": "Sezonowo · sprawdź TIK"
     },
     "synagogue": {
       "title": "Synagoga",
       "lead": "Barokowa sala z malowanym sklepieniem. Jądro żydowskiego przedmieścia, które UNESCO wpisało wraz z rynkiem.",
       "body": "Bez tej budowli wpis kłamałby. Osada za południowymi murami nie jest dodatkiem do gotyku — to druga połowa miasta.",
       "mins": "25 min w dzielnicy",
-      "how": "Z rynku południową bramą, Domašínską do synagogi. Pięć minut pieszo."
+      "how": "Z rynku południową bramą, Domašínską do synagogi. Pięć minut pieszo.",
+      "access": "Wnętrze po uzgodnieniu · TIK"
     },
     "mikve": {
       "title": "Mykwa",

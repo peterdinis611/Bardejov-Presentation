@@ -269,7 +269,22 @@
     "err500p": "Prehliadka sa zastavila. Skúste dvor ešte raz, alebo sa vráťte na dlažbu, kým kameň ešte pamätá.",
     "err500retry": "Skúsiť znova",
     "err500cta": "Späť na námestie",
-    "extNew": "otvorí sa v novom okne"
+    "extNew": "otvorí sa v novom okne",
+    "hearIter": "Počuj trasu",
+    "hearIterStop": "Zastaviť trasu",
+    "planTip": "Odtiaľto {m} min pešo",
+    "accessSeason": "Sezónne",
+    "accessAgree": "Dohodou",
+    "chipDusk0t": "Súmrak",
+    "chipDusk0p": "Dlažba ešte drží posledné svetlo.",
+    "chipDusk1t": "Múr",
+    "chipDusk1p": "Bašty v tichu — ochoz nechajte na deň.",
+    "chipDusk2t": "Oheň",
+    "chipDusk2p": "Oltáre a cech, kým ešte svietia lampy.",
+    "chipDusk3t": "Deň",
+    "chipDusk3p": "Skratka: námestie a predmestie, nie veža.",
+    "chipDusk4t": "Prameň",
+    "chipDusk4p": "Kúpele po západe — iné svetlo, tá istá cesta."
   },
   "hints": [
     "Kladám mačacie hlavy",
@@ -285,7 +300,10 @@
     "lessons": "Päť kapitol. Osem storočí. Jedno námestie. Bazilika svätého Egídia s jedenástimi krídlovými oltármi a vežou dvaasedemdesiat metrov. Radnica z roku pätnásťsto päť: gotický suterén, renesančné poschodie, dnes Šarišské múzeum. Päťdesiat cechov, ktoré mali parcelu na námestí a krídlo v bazilike. Židovské predmestie za južnými hradbami. A kúpele v doline pod Busovom, päť kilometrov severne. Každá kapitola je prechádzka, nie prednáška.",
     "suburb": "Za južnými hradbami ostalo židovské predmestie. Synagóga, mikve a beth hamidraš z osemnásteho storočia. Unesco ho v roku dvetisíc zapísalo spolu s námestím, pretože bez neho by obraz mesta klamaľ. Synagóga ešte drží polychrómiu na klenbe. Mikve je pod terénom. Študovňa stála tesne vedľa. Toto nie je príloha k gotike. Je to druhá polovica zápisu.",
     "walk": "Vyberte dĺžku dňa. Dve hodiny: námestie, bazilika, východné hradby. Pol dňa pridá okruh múru a židovské predmestie. Celý deň vedie z dlažby až k prameňu v Bardejovských Kúpeľoch. Námestie je pešie. Autá nechajte pri hradbách.",
-    "eternity": "Keď Šariš stíchne, ostáva cesta z námestia k prameňu. Bardejovské Kúpele ležia päť kilometrov severne, v doline pod Busovom. Osem prameňov, kolonáda, najstarší skanzen na Slovensku. Sem sa chodilo mlčať, keď námestie dohovorilo. Brána sa za vami nezatvára. Nikdy to nie je to isté svetlo."
+    "eternity": "Keď Šariš stíchne, ostáva cesta z námestia k prameňu. Bardejovské Kúpele ležia päť kilometrov severne, v doline pod Busovom. Osem prameňov, kolonáda, najstarší skanzen na Slovensku. Sem sa chodilo mlčať, keď námestie dohovorilo. Brána sa za vami nezatvára. Nikdy to nie je to isté svetlo.",
+    "iter2h": "Dve hodiny na dlažbe. Námestie, bazilika svätého Egídia a východné hradby. Dvadsiatimi minútami začnete na fóre, štyridsiatimi vystúpite na vežu, dvadsiatimi piatimi minútami sa vrátite k bašte. Autá nechajte pri múroch. Námestie je pešie.",
+    "iterHalf": "Pol dňa. K námestiu a bazilike pridáte okruh hradieb a židovské predmestie. Synagóga, mikve a študovňa ležia päť minút južne od brány. Múr obídete za pol hodiny. Toto je celá osnova zápisu Unesco, ešte pred kúpeľmi.",
+    "iterFull": "Celý deň. Z dlažby cez predmestie až k prameňu v Bardejovských Kúpeľoch. Ráno radnica a veža, popoludní synagóga, večer kolonáda pod Busovom. MHD linky jedna, dva a päť zo Slovenskej — pätnásť minút. Brána sa za vami nezatvára."
   },
   "tour": [
     {
@@ -379,7 +397,8 @@
     "duskTower": "Veža ešte {m} min svetla",
     "duskRain": "Dnes dážď — radnica a oltáre, hradby nechajte",
     "duskDown": "Súmrak už padol — dlažba a predmestie, vežu nechajte",
-    "duskLong": "Svetla dosť na vežu aj múr"
+    "duskLong": "Svetla dosť na vežu aj múr",
+    "lightTower": "Dnes posledný výstup na vežu o {t}"
   },
   "hours": {
     "basWeek": "Po–pia 10:00–16:00",
@@ -452,14 +471,16 @@
       "lead": "Pás múrov, brán a bašt, ktorý mesto ešte drží. Okruh okolo jadra má približne 1,2 kilometra.",
       "body": "Hrubá bašta je najväčší článok. Z ochozov je vidieť, prečo sa námestie zmestilo dovnútra a predmestie ostalo za múrom.",
       "mins": "30 min okruh",
-      "how": "Východný a južný úsek sú najčitateľnejšie. Vstup pri baštách, terén mierny."
+      "how": "Východný a južný úsek sú najčitateľnejšie. Vstup pri baštách, terén mierny.",
+      "access": "Sezónne · overte TIK"
     },
     "synagogue": {
       "title": "Synagóga",
       "lead": "Baroková sieň s maľovanou klenbou. Jadro židovského predmestia, ktoré UNESCO zapísalo spolu s námestím.",
       "body": "Bez tejto stavby by zápis klamal. Osada za južnými hradbami nie je príloha k gotike — je to druhá polovica mesta.",
       "mins": "25 min vo štvrti",
-      "how": "Z námestia južnou bránou, Domašínskou k synagóge. Päť minút pešo."
+      "how": "Z námestia južnou bránou, Domašínskou k synagóge. Päť minút pešo.",
+      "access": "Interiér dohodou · TIK"
     },
     "mikve": {
       "title": "Mikve",

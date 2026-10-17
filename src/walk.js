@@ -21,6 +21,16 @@ export const ITERS = {
   },
 };
 
+const STOP_MINS = {
+  square: 5,
+  hall: 8,
+  basilica: 12,
+  walls: 15,
+  synagogue: 18,
+  spa: 70,
+  suburb: 18,
+};
+
 export function createWalk({
   $,
   $$,
@@ -55,6 +65,29 @@ export function createWalk({
     if (day === 1) hall = h.hallMon || '';
     return { bas: bas + (h.basNote || ''), hall: hall, basUntil, hallUntil };
   }
+  function parseClock(t) {
+    const m = String(t || '').match(/(\d{1,2}):(\d{2})/);
+    if (!m) return null;
+    const d = new Date();
+    d.setHours(Number(m[1]), Number(m[2]), 0, 0);
+    return d.getTime();
+  }
+  function formatClock(ms) {
+    const d = new Date(ms);
+    const hh = String(d.getHours()).padStart(2, '0');
+    const mm = String(d.getMinutes()).padStart(2, '0');
+    return `${hh}:${mm}`;
+  }
+  function lastTowerTime() {
+    const hrs = hoursToday();
+    if (!hrs.basUntil) return '';
+    const basMs = parseClock(hrs.basUntil);
+    if (!basMs) return hrs.basUntil;
+    const wxSnap = getWxSnap();
+    const sun = wxSnap?.sunset;
+    if (sun && sun > 0) return formatClock(Math.min(basMs, sun));
+    return hrs.basUntil;
+  }
   function wxWord(code) {
     const w = pack().wx || fallbackPack().wx || {};
     if (code === 0) return w['0'];
@@ -85,6 +118,8 @@ export function createWalk({
       setWxLine(fmt(wx.today, { t: wxSnap.t, w: wxWord(wxSnap.code), bas: basBit, hall: hallBit }));
     else setWxLine(fmt(wx.dusk, { bas: basBit, hall: hallBit }) || ui('wxFallback'));
     paintDuskHint();
+    paintLightCalendar();
+    paintDuskMode();
   }
   function isWet(code) {
     if (code == null) return false;
@@ -105,6 +140,34 @@ export function createWalk({
       el.hidden = !line;
       el.textContent = line;
     });
+  }
+  function paintLightCalendar() {
+    const el = $('#light-tower');
+    if (!el) return;
+    const wx = pack().wx || fallbackPack().wx || {};
+    const t = lastTowerTime();
+    const line = t ? fmt(wx.lightTower, { t }) : '';
+    el.hidden = !line;
+    el.textContent = line;
+  }
+  function paintDuskMode() {
+    const wxSnap = getWxSnap();
+    const after = !!(wxSnap?.sunset && Date.now() >= wxSnap.sunset);
+    document.body.classList.toggle('is-after-dusk', after);
+    for (let i = 0; i < 5; i++) {
+      const chip = $(`.chip[data-chip="${i}"]`);
+      if (!chip) continue;
+      const t = chip.querySelector('b[data-i18n]');
+      const p = chip.querySelector('p[data-i18n]');
+      if (t) {
+        t.setAttribute('data-i18n', after ? `chipDusk${i}t` : `chip${i}t`);
+        t.textContent = ui(after ? `chipDusk${i}t` : `chip${i}t`);
+      }
+      if (p) {
+        p.setAttribute('data-i18n', after ? `chipDusk${i}p` : `chip${i}p`);
+        p.textContent = ui(after ? `chipDusk${i}p` : `chip${i}p`);
+      }
+    }
   }
   function loadWeather() {
     paintHoursAndWx();
@@ -176,6 +239,45 @@ export function createWalk({
       btn.classList.add('is-done');
     }
   }
+  function clearPlanFocus() {
+    $$('#plan [data-stop]').forEach((g) => {
+      g.classList.remove('is-focus');
+    });
+    $$('#stops li').forEach((li) => {
+      li.classList.remove('is-focus');
+    });
+    const tip = $('#plan-tip');
+    if (tip) {
+      tip.hidden = true;
+      tip.textContent = '';
+    }
+  }
+  function focusStop(place) {
+    if (!place) return;
+    clearPlanFocus();
+    const stopMap = {
+      square: 'square',
+      hall: 'hall',
+      basilica: 'basilica',
+      walls: 'walls',
+      synagogue: 'suburb',
+      spa: 'spa',
+    };
+    const stop = stopMap[place] || place;
+    $$('#plan [data-stop]').forEach((g) => {
+      const on = g.getAttribute('data-place') === place || g.getAttribute('data-stop') === stop;
+      g.classList.toggle('is-focus', on);
+    });
+    $$('#stops li').forEach((li) => {
+      li.classList.toggle('is-focus', li.getAttribute('data-place') === place);
+    });
+    const mins = STOP_MINS[place] || STOP_MINS[stop] || 10;
+    const tip = $('#plan-tip');
+    if (tip) {
+      tip.hidden = false;
+      tip.textContent = fmt(ui('planTip'), { m: String(mins) });
+    }
+  }
   function setIter(key) {
     setIterKey(key);
     const data = iterData(key);
@@ -187,6 +289,7 @@ export function createWalk({
     $$('#plan [data-stop]').forEach((g) => {
       g.classList.toggle('is-off', data.on.indexOf(g.getAttribute('data-stop')) === -1);
     });
+    clearPlanFocus();
     if (list) {
       list.innerHTML = data.stops
         .map(
@@ -195,7 +298,11 @@ export function createWalk({
         )
         .join('');
       $$('#stops [data-place]').forEach((el) => {
-        el.addEventListener('click', () => openSheet(el.getAttribute('data-place')));
+        el.addEventListener('click', () => {
+          const place = el.getAttribute('data-place');
+          focusStop(place);
+          openSheet(place);
+        });
       });
     }
     $$('.itab').forEach((b) => {
@@ -208,6 +315,8 @@ export function createWalk({
       share.classList.remove('is-done');
       share.textContent = ui('shareIter');
     }
+    const hear = $('#iter-hear');
+    if (hear && !hear.classList.contains('is-on')) hear.textContent = ui('hearIter');
     syncWalkQuery();
   }
 
@@ -215,11 +324,14 @@ export function createWalk({
     hoursToday,
     paintHoursAndWx,
     paintDuskHint,
+    paintDuskMode,
     loadWeather,
     iterFromQuery,
     walkHref,
     syncWalkQuery,
     shareIter,
     setIter,
+    focusStop,
+    clearPlanFocus,
   };
 }

@@ -125,6 +125,40 @@ export function duckDusk(on) {
   master.gain.exponentialRampToValueAtTime(on ? 0.16 : 1, ctx.currentTime + 0.32);
 }
 
+/** One soft bell when a zone opens — once per visit, no spam. */
+export async function playThreshold() {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  if (!ctx) ctx = new AC();
+  if (ctx.state === 'suspended') await ctx.resume();
+  if (master) {
+    strikeBell();
+    return;
+  }
+  const ac = ctx;
+  const now = ac.currentTime;
+  const mix = ac.createGain();
+  mix.gain.setValueAtTime(0.0001, now);
+  mix.gain.exponentialRampToValueAtTime(0.07, now + 0.05);
+  mix.gain.exponentialRampToValueAtTime(0.0001, now + 6.5);
+  const lp = ac.createBiquadFilter();
+  lp.type = 'lowpass';
+  lp.frequency.value = 540;
+  [196, 247, 392].forEach((hz, i) => {
+    const osc = ac.createOscillator();
+    osc.type = i ? 'triangle' : 'sine';
+    osc.frequency.value = hz;
+    const g = ac.createGain();
+    g.gain.value = i === 0 ? 0.5 : 0.18;
+    osc.connect(g);
+    g.connect(lp);
+    osc.start(now);
+    osc.stop(now + 6.8);
+  });
+  lp.connect(mix);
+  mix.connect(ac.destination);
+}
+
 export function syncDuskButton(btn, labels) {
   if (!btn) return;
   btn.classList.toggle('is-on', wanted);

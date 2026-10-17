@@ -36,9 +36,10 @@ test('every chapter has its own long spoken copy', async ({ page }) => {
   const texts = [];
   for (const id of CHAPTERS) {
     await page.locator(`.nav-speak[data-speak="${id}"]`).click();
-    const line = await lastSpoken(page);
-    expect(line.text.length).toBeGreaterThan(220);
-    texts.push(line.text);
+    await expect
+      .poll(async () => (await lastSpoken(page))?.text || '')
+      .toMatch(new RegExp(`.{220,}`));
+    texts.push((await lastSpoken(page)).text);
   }
   expect(new Set(texts).size).toBe(CHAPTERS.length);
   expect(await playingId(page)).toBe('eternity');
@@ -95,7 +96,8 @@ for (const lang of LANGS) {
     const line = await lastSpoken(page);
     expect(line.text).toMatch(GATE_COPY[lang]);
     expect(line.lang.toLowerCase().startsWith(lang)).toBeTruthy();
-    expect(line.rate).toBe(lang === 'en' || lang === 'cs' ? 0.94 : 0.91);
+    const rates = { en: 0.9, cs: 0.88, hu: 0.85, uk: 0.86, sk: 0.87, pl: 0.87 };
+    expect(line.rate).toBe(rates[lang]);
   });
 }
 

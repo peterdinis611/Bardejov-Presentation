@@ -13,12 +13,24 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { prepareSpeech } from '../src/say.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const localesDir = join(root, 'locales');
 const langs = JSON.parse(readFileSync(join(localesDir, 'langs.json'), 'utf8'));
 const LANGS = langs.map((l) => l.id);
-const VOICE_KEYS = ['top', 'gate', 'pathways', 'lessons', 'suburb', 'walk', 'eternity'];
+const VOICE_KEYS = [
+  'top',
+  'gate',
+  'pathways',
+  'lessons',
+  'suburb',
+  'walk',
+  'eternity',
+  'iter2h',
+  'iterHalf',
+  'iterFull',
+];
 const SAY_PREF = {
   sk: ['laura', 'zuzana'],
   cs: ['iveta', 'zuzana'],
@@ -56,14 +68,6 @@ function which(bin) {
   const r = spawnSync(finder, [bin], { encoding: 'utf8' });
   if (r.status !== 0) return '';
   return (r.stdout || '').trim().split(/\r?\n/)[0] || '';
-}
-
-function prepareSpeech(text) {
-  let line = String(text || '');
-  line = line.replace(/UNESCO|ЮНЕСКО/g, 'Unesco');
-  line = line.replace(/[·•]/g, ', ');
-  line = line.replace(/[—–]/g, ', ');
-  return line.replace(/\s+/g, ' ').trim();
 }
 
 function loadI18n() {
@@ -156,7 +160,7 @@ async function speakEdge(text, voice, rate, out) {
   if (r.status !== 0) fail(`${player} failed`);
 }
 
-function linesFor(pack, what, section) {
+function linesFor(pack, what, section, lang) {
   const rows = [];
   if (what === 'voice' || what === 'all') {
     const voice = pack.voice || {};
@@ -174,7 +178,7 @@ function linesFor(pack, what, section) {
       rows.push(k ? `${title}. ${k}` : title);
     }
   }
-  return rows.map(prepareSpeech).filter(Boolean);
+  return rows.map((row) => prepareSpeech(row, lang)).filter(Boolean);
 }
 
 function parseArgs(argv) {
@@ -260,11 +264,12 @@ async function main() {
 
   const engine = resolveEngine(args.engine);
   const chunks = args.text
-    ? [prepareSpeech(args.text)]
+    ? [prepareSpeech(args.text, args.lang)]
     : linesFor(
         loadI18n()[args.lang] || fail(`no i18n pack for ${args.lang}`),
         args.what,
-        args.section
+        args.section,
+        args.lang
       );
   if (!chunks.length) fail('nothing to speak');
 

@@ -269,7 +269,22 @@
     "err500p": "The walk has stopped. Try the courtyard once more, or return to the paving while the stone still remembers.",
     "err500retry": "Try again",
     "err500cta": "Back to the square",
-    "extNew": "opens in a new window"
+    "extNew": "opens in a new window",
+    "hearIter": "Hear the route",
+    "hearIterStop": "Stop the route",
+    "planTip": "{m} min walk from here",
+    "accessSeason": "Seasonal",
+    "accessAgree": "By arrangement",
+    "chipDusk0t": "Dusk",
+    "chipDusk0p": "The paving still holds the last light.",
+    "chipDusk1t": "Wall",
+    "chipDusk1p": "Bastions fall quiet — leave the walkway for day.",
+    "chipDusk2t": "Fire",
+    "chipDusk2p": "Altars and guild while the lamps still burn.",
+    "chipDusk3t": "Day",
+    "chipDusk3p": "Shortcut: square and suburb, not the tower.",
+    "chipDusk4t": "Spring",
+    "chipDusk4p": "Spa after sunset — other light, same road."
   },
   "hints": [
     "Laying cat-head cobbles",
@@ -285,7 +300,10 @@
     "lessons": "Five chapters. Eight centuries. One square. The basilica of Saint Giles, with eleven winged altars and a tower of seventy-two metres. The town hall of fifteen oh five: Gothic cellar, Renaissance storey, today the Šariš Museum. Fifty guilds, each with a plot on the square and a wing in the basilica. The Jewish suburb beyond the southern walls. And the spa in the valley under Busov, five kilometres north. Each chapter is a walk, not a lecture.",
     "suburb": "Beyond the southern walls remains the Jewish suburb. Synagogue, mikveh and beth hamidrash from the eighteenth century. Unesco listed it with the square in two thousand, because without it the picture of the town would lie. The synagogue still holds polychromy on its vault. The mikveh lies below street level. The house of study stood next door. This is not a footnote to the Gothic. It is the other half of the inscription.",
     "walk": "Choose the length of the day. Two hours: the square, the basilica, the eastern walls. Half a day adds the rampart circuit and the Jewish suburb. A full day leads from the cobbles to the spring at Bardejov Spa. The square is pedestrian. Leave the car by the walls.",
-    "eternity": "When Šariš falls quiet, the road from the square to the spring remains. Bardejov Spa lies five kilometres north, in the valley under Busov. Eight springs, a colonnade, the oldest open-air museum in Slovakia. People came here to be silent once the square had spoken. The gate does not close behind you. It is never the same light."
+    "eternity": "When Šariš falls quiet, the road from the square to the spring remains. Bardejov Spa lies five kilometres north, in the valley under Busov. Eight springs, a colonnade, the oldest open-air museum in Slovakia. People came here to be silent once the square had spoken. The gate does not close behind you. It is never the same light.",
+    "iter2h": "Two hours on the paving. The square, Saint Giles’ basilica and the eastern walls. Begin on the forum, climb the tower, return to the bastion. Leave the car by the ramparts. The square is pedestrian.",
+    "iterHalf": "Half a day. To the square and basilica add the rampart circuit and the Jewish suburb. Synagogue, mikveh and house of study lie five minutes south of the gate. The wall takes half an hour. This is the full Unesco plan, still before the spa.",
+    "iterFull": "A full day. From the cobbles through the suburb to the spring at Bardejov Spa. Morning town hall and tower, afternoon synagogue, evening colonnade under Busov. Buses one, two and five from Slovenská — fifteen minutes. The gate does not close behind you."
   },
   "tour": [
     {
@@ -379,7 +397,8 @@
     "duskTower": "The tower still has {m} min of light",
     "duskRain": "Rain today — town hall and altars, leave the walls",
     "duskDown": "Dusk has fallen — paving and suburb, leave the tower",
-    "duskLong": "Light enough for the tower and the wall"
+    "duskLong": "Light enough for the tower and the wall",
+    "lightTower": "Last tower climb today at {t}"
   },
   "hours": {
     "basWeek": "Mon–Fri 10:00–16:00",
@@ -452,14 +471,16 @@
       "lead": "A belt of ramparts, gates and bastions the town still holds. The circuit around the core is about 1.2 kilometres.",
       "body": "The Thick Bastion is the largest link. From the wall-walk you see why the square fitted inside and the suburb stayed beyond the wall.",
       "mins": "30 min circuit",
-      "how": "The eastern and southern stretches are the most legible. Enter at the bastions; the ground is gentle."
+      "how": "The eastern and southern stretches are the most legible. Enter at the bastions; the ground is gentle.",
+      "access": "Seasonal · check TIK"
     },
     "synagogue": {
       "title": "Synagogue",
       "lead": "A Baroque hall with a painted vault. The heart of the Jewish suburb UNESCO listed with the square.",
       "body": "Without this building the listing would lie. The settlement beyond the southern walls is not an annex to the Gothic — it is the other half of the town.",
       "mins": "25 min in the quarter",
-      "how": "From the square through the southern gate, Domašínska to the synagogue. Five minutes on foot."
+      "how": "From the square through the southern gate, Domašínska to the synagogue. Five minutes on foot.",
+      "access": "Interior by arrangement · TIK"
     },
     "mikve": {
       "title": "Mikveh",

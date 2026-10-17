@@ -61,6 +61,13 @@ Menu: Forum, Moenia, Memoria, Suburbium, **Iter**, Aquae. Päť chipov v heroi; 
 
 Zdieľanie dňa: `/?lang=pl&iter=half#walk`.
 
+**Počuj trasu** pri itinerári číta `voice.iter2h` / `iterHalf` / `iterFull`. Ak existuje `public/audio/{lang}-{section}.mp3`, prehrá sa súbor; inak Web Speech.
+
+```bash
+npm run tts -- --engine edge --lang sk --section gate --out public/audio/sk-gate.mp3
+npm run tts -- --engine edge --lang sk --section iter2h --out public/audio/sk-iter2h.mp3
+```
+
 ## Stack
 
 Vite 6 · vanilla JS · Three.js (idle / gesto) · custom dusk CSS · Biome · Playwright.
