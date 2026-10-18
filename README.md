@@ -42,7 +42,7 @@ npm run i18n
 ```
 index.html          # jedna súmraková os (#gate … #walk … #eternity)
 locales/            # sk, cs, en, pl, hu, uk (+ langs.json)
-public/sw.js        # PWA cache bv-dusk-3, precache jazykových shellov
+public/sw.js        # PWA bv-dusk-4: shell/static/media caches, offline 404/500
 src/
   main.ts           # boot: scroll, i18n, nav, sheet
   town.ts           # Three.js mesto (lazy import three)

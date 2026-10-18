@@ -121,12 +121,7 @@ import { createWalk, ITERS } from './walk';
 
   /* -------------------------------------------------------------- Three.js */
   const canvas = $('#gl');
-  let renderer,
-    scene,
-    camera,
-    lanterns = [];
-  let moon;
-  let curveP;
+  let renderer, scene, camera, curveP;
   const RIG = { prog: 0, smooth: 0, mx: 0, my: 0, tmx: 0, tmy: 0, intro: 0 };
   const GWALL = {
     x: 0,
@@ -477,9 +472,8 @@ import { createWalk, ITERS } from './walk';
     renderer = townApi.renderer;
     scene = townApi.scene;
     camera = townApi.camera;
-    lanterns = townApi.lanterns;
-    moon = townApi.moon;
     curveP = townApi.curveP;
+    townApi.setAfterDusk(document.body.classList.contains('is-after-dusk'));
     initHots();
   }
 
@@ -1389,10 +1383,7 @@ import { createWalk, ITERS } from './walk';
     if (renderer && curveP && !document.body.classList.contains('no-webgl')) {
       if (!tickTour(now)) applyCam(RIG.smooth);
       updateHots();
-      lanterns.forEach((l, i) => {
-        l.intensity = 0.95 + Math.sin(now * 0.004 + i * 1.7) * 0.18;
-      });
-      if (moon) moon.position.x = 8.5 + Math.sin(now * 0.00012) * 0.4;
+      townApi?.tick(now);
       try {
         renderer.render(scene, camera);
         document.documentElement.classList.add('has-gl');

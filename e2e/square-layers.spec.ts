@@ -132,7 +132,9 @@ test('PWA manifest and service worker are published', async ({ page }) => {
   const sw = await page.request.get('/sw.js');
   expect(sw.ok()).toBeTruthy();
   const swText = await sw.text();
-  expect(swText).toMatch(/bv-dusk-3/);
+  expect(swText).toMatch(/bv-dusk-4/);
   expect(swText).toMatch(/LANGS/);
   expect(swText).toMatch(/\$\{id\}/);
+  expect(swText).toMatch(/NAV_TIMEOUT_MS/);
+  expect(swText).toMatch(/staleWhileRevalidate/);
 });

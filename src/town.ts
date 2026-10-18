@@ -1,12 +1,29 @@
 /* Bardejov — dusk town in Three.js */
-export function createTown({ THREE, canvas, MOBILE, vpW, vpH, clamp, lerp, CAM, setLoad, RIG }: any) {
+export function createTown({
+  THREE,
+  canvas,
+  MOBILE,
+  REDUCE,
+  vpW,
+  vpH,
+  clamp,
+  lerp,
+  CAM,
+  setLoad,
+  RIG,
+}: any) {
   let renderer,
     scene,
     camera,
     town,
     lanterns = [];
-  let moon, wordMesh;
+  let moon, moonGlow, wordMesh, sun, fill, hemi;
   let curveP, curveT;
+  let stars, embers, birds, mist;
+  let afterDusk = false;
+  const emberState = { pos: null as Float32Array | null, vel: null as Float32Array | null };
+  const smokeState: { mesh: any; baseY: number; phase: number; speed: number }[] = [];
+  const birdState: { mesh: any; t: number; speed: number; amp: number; y: number; z: number }[] = [];
 
   function cvs(w, h) {
     const c = document.createElement('canvas');
@@ -90,6 +107,26 @@ export function createTown({ THREE, canvas, MOBILE, vpW, vpH, clamp, lerp, CAM, 
     g.addColorStop(1, '#120c09');
     x.fillStyle = g;
     x.fillRect(0, 0, 8, 512);
+    return c;
+  }
+  function texSmoke() {
+    const { c, x } = cvs(64, 64);
+    const g = x.createRadialGradient(32, 40, 4, 32, 28, 28);
+    g.addColorStop(0, 'rgba(210,190,170,.55)');
+    g.addColorStop(0.45, 'rgba(160,140,120,.22)');
+    g.addColorStop(1, 'rgba(80,60,40,0)');
+    x.fillStyle = g;
+    x.fillRect(0, 0, 64, 64);
+    return c;
+  }
+  function texMist() {
+    const { c, x } = cvs(256, 64);
+    const g = x.createLinearGradient(0, 0, 0, 64);
+    g.addColorStop(0, 'rgba(180,150,120,0)');
+    g.addColorStop(0.45, 'rgba(160,130,100,.22)');
+    g.addColorStop(1, 'rgba(100,70,50,0)');
+    x.fillStyle = g;
+    x.fillRect(0, 0, 256, 64);
     return c;
   }
 
@@ -184,6 +221,16 @@ export function createTown({ THREE, canvas, MOBILE, vpW, vpH, clamp, lerp, CAM, 
     roof.position.y = h;
     roof.castShadow = true;
     g.add(roof);
+
+    /* Chimney on taller houses */
+    if (stories >= 2 && Math.random() > 0.45) {
+      const brick = new THREE.MeshStandardMaterial({ color: 0x5a3a2e, roughness: 0.9 });
+      const chim = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.55, 0.28), brick);
+      chim.position.set(w * 0.22, h + 0.9, -d * 0.12);
+      g.add(chim);
+      if (!MOBILE) addSmoke(g, chim.position.x, chim.position.y + 0.35, chim.position.z);
+    }
+
     const lit = new THREE.MeshBasicMaterial({ color: 0xffc070, transparent: true, opacity: 0.82 });
     const dark = new THREE.MeshBasicMaterial({ color: 0x1a100c, transparent: true, opacity: 0.7 });
     windows(g, w, h, d / 2, stories, Math.max(2, Math.round(w)), Math.random() > 0.35 ? lit : dark);
@@ -252,6 +299,13 @@ export function createTown({ THREE, canvas, MOBILE, vpW, vpH, clamp, lerp, CAM, 
     const ball = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 10), gold);
     ball.position.set(0, 13.2, -8.6);
     g.add(ball);
+    /* Cross atop the ball */
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.07, 0.07), gold);
+    arm.position.set(0, 13.55, -8.6);
+    g.add(arm);
+    const stem = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.7, 0.07), gold);
+    stem.position.set(0, 13.7, -8.6);
+    g.add(stem);
     const glass = new THREE.MeshBasicMaterial({
       color: 0xffb060,
       transparent: true,
@@ -260,6 +314,13 @@ export function createTown({ THREE, canvas, MOBILE, vpW, vpH, clamp, lerp, CAM, 
     const rose = new THREE.Mesh(new THREE.CircleGeometry(0.55, 16), glass);
     rose.position.set(0, 4.6, -8.48);
     g.add(rose);
+    /* Warm nave windows */
+    for (let i = -1; i <= 1; i++) {
+      if (!i) continue;
+      const w = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 1.6), glass);
+      w.position.set(i * 1.8, 3.2, -8.48);
+      g.add(w);
+    }
     parent.add(g);
   }
 
@@ -296,6 +357,20 @@ export function createTown({ THREE, canvas, MOBILE, vpW, vpH, clamp, lerp, CAM, 
     const ridge = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.9, 0.18), gold);
     ridge.position.set(0, 5.5, 0);
     g.add(ridge);
+    /* Clock face */
+    const dial = new THREE.Mesh(
+      new THREE.CircleGeometry(0.32, 20),
+      new THREE.MeshBasicMaterial({ color: 0xf0e2cc })
+    );
+    dial.position.set(0, 3.05, 1.34);
+    g.add(dial);
+    const hand = new THREE.Mesh(
+      new THREE.BoxGeometry(0.04, 0.22, 0.02),
+      new THREE.MeshBasicMaterial({ color: 0x2a1810 })
+    );
+    hand.position.set(0, 3.1, 1.36);
+    hand.rotation.z = -0.4;
+    g.add(hand);
     g.position.set(0, 0, -1.2);
     parent.add(g);
   }
@@ -345,12 +420,213 @@ export function createTown({ THREE, canvas, MOBILE, vpW, vpH, clamp, lerp, CAM, 
     );
     lamp.position.y = 2.5;
     g.add(lamp);
+    /* Soft halo */
+    const halo = new THREE.Mesh(
+      new THREE.CircleGeometry(0.55, 16),
+      new THREE.MeshBasicMaterial({
+        color: 0xffa040,
+        transparent: true,
+        opacity: 0.14,
+        depthWrite: false,
+        fog: false,
+        side: THREE.DoubleSide,
+      })
+    );
+    halo.position.y = 2.5;
+    halo.rotation.x = -Math.PI / 2;
+    g.add(halo);
     const light = new THREE.PointLight(0xffb060, 1.15, 7.5, 2);
     light.position.y = 2.5;
     g.add(light);
     lanterns.push(light);
     g.position.set(x, 0, z);
     parent.add(g);
+  }
+
+  function well(parent) {
+    const g = new THREE.Group();
+    const stone = new THREE.MeshStandardMaterial({ color: 0x6a5a4a, roughness: 0.9 });
+    const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.95, 0.55, 16), stone);
+    rim.position.y = 0.28;
+    rim.castShadow = true;
+    g.add(rim);
+    const water = new THREE.Mesh(
+      new THREE.CircleGeometry(0.72, 20),
+      new THREE.MeshBasicMaterial({ color: 0x2a3a42, transparent: true, opacity: 0.75 })
+    );
+    water.rotation.x = -Math.PI / 2;
+    water.position.y = 0.42;
+    g.add(water);
+    const iron = new THREE.MeshStandardMaterial({ color: 0x1a140e, metalness: 0.5, roughness: 0.45 });
+    const arch = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.04, 6, 20, Math.PI), iron);
+    arch.rotation.y = Math.PI / 2;
+    arch.position.y = 1.05;
+    g.add(arch);
+    const postL = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.1, 6), iron);
+    postL.position.set(-0.55, 0.7, 0);
+    g.add(postL);
+    const postR = postL.clone();
+    postR.position.x = 0.55;
+    g.add(postR);
+    g.position.set(0, 0, 3.4);
+    parent.add(g);
+  }
+
+  function stalls(parent, plaster) {
+    const cloth = new THREE.MeshStandardMaterial({
+      color: 0x8a2a18,
+      roughness: 0.85,
+      map: tx(plaster, { repeat: [1, 1] }),
+    });
+    const wood = new THREE.MeshStandardMaterial({ color: 0x3a2818, roughness: 0.9 });
+    [-3.2, 3.2].forEach((x, i) => {
+      const g = new THREE.Group();
+      const board = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.08, 1.1), wood);
+      board.position.y = 0.85;
+      g.add(board);
+      const awning = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.0), cloth);
+      awning.rotation.x = -0.55;
+      awning.position.set(0, 1.35, 0.1);
+      g.add(awning);
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.85, 0.08), wood);
+      [
+        [-0.7, 0.42, -0.4],
+        [0.7, 0.42, -0.4],
+        [-0.7, 0.42, 0.4],
+        [0.7, 0.42, 0.4],
+      ].forEach((p) => {
+        const l = leg.clone();
+        l.position.set(p[0], p[1], p[2]);
+        g.add(l);
+      });
+      g.position.set(x, 0, 6.8);
+      g.rotation.y = i ? -0.15 : 0.15;
+      parent.add(g);
+    });
+  }
+
+  function addSmoke(parent, x, y, z) {
+    const mat = new THREE.MeshBasicMaterial({
+      map: tx(texSmoke(), { wrap: THREE.ClampToEdgeWrapping }),
+      transparent: true,
+      opacity: 0.35,
+      depthWrite: false,
+      fog: true,
+      side: THREE.DoubleSide,
+    });
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 1.4), mat);
+    mesh.position.set(x, y, z);
+    parent.add(mesh);
+    smokeState.push({
+      mesh,
+      baseY: y,
+      phase: Math.random() * Math.PI * 2,
+      speed: 0.35 + Math.random() * 0.35,
+    });
+  }
+
+  function buildStars() {
+    const n = MOBILE ? 180 : 420;
+    const pos = new Float32Array(n * 3);
+    const col = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) {
+      const th = Math.random() * Math.PI * 2;
+      const ph = 0.15 + Math.random() * 0.95;
+      const r = 58 + Math.random() * 28;
+      pos[i * 3] = Math.cos(th) * Math.sin(ph) * r;
+      pos[i * 3 + 1] = Math.cos(ph) * r * 0.55 + 8;
+      pos[i * 3 + 2] = Math.sin(th) * Math.sin(ph) * r - 8;
+      const warm = Math.random() > 0.7;
+      col[i * 3] = warm ? 1 : 0.85 + Math.random() * 0.15;
+      col[i * 3 + 1] = warm ? 0.82 : 0.88 + Math.random() * 0.12;
+      col[i * 3 + 2] = warm ? 0.55 : 1;
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    const mat = new THREE.PointsMaterial({
+      size: MOBILE ? 0.22 : 0.28,
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.55,
+      depthWrite: false,
+      sizeAttenuation: true,
+      fog: false,
+    });
+    stars = new THREE.Points(geo, mat);
+    scene.add(stars);
+  }
+
+  function buildEmbers() {
+    const n = MOBILE ? 40 : 90;
+    const pos = new Float32Array(n * 3);
+    const vel = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) resetEmber(pos, vel, i, true);
+    emberState.pos = pos;
+    emberState.vel = vel;
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const mat = new THREE.PointsMaterial({
+      size: MOBILE ? 0.06 : 0.08,
+      color: 0xffb060,
+      transparent: true,
+      opacity: 0.7,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      fog: true,
+    });
+    embers = new THREE.Points(geo, mat);
+    scene.add(embers);
+  }
+
+  function resetEmber(pos, vel, i, scatter) {
+    const lx = (Math.random() - 0.5) * 10;
+    const lz = (Math.random() - 0.5) * 18 - 2;
+    pos[i * 3] = lx;
+    pos[i * 3 + 1] = scatter ? Math.random() * 5 + 0.4 : 0.3 + Math.random() * 0.6;
+    pos[i * 3 + 2] = lz;
+    vel[i * 3] = (Math.random() - 0.5) * 0.12;
+    vel[i * 3 + 1] = 0.15 + Math.random() * 0.35;
+    vel[i * 3 + 2] = (Math.random() - 0.5) * 0.1;
+  }
+
+  function buildBirds() {
+    if (MOBILE || REDUCE) return;
+    birds = new THREE.Group();
+    const mat = new THREE.MeshBasicMaterial({ color: 0x120c09, fog: true });
+    for (let i = 0; i < 5; i++) {
+      const wing = new THREE.Mesh(new THREE.PlaneGeometry(0.55, 0.12), mat);
+      wing.position.set(-40 + Math.random() * 20, 9 + Math.random() * 5, -18 - Math.random() * 12);
+      birds.add(wing);
+      birdState.push({
+        mesh: wing,
+        t: Math.random() * Math.PI * 2,
+        speed: 0.35 + Math.random() * 0.4,
+        amp: 0.4 + Math.random() * 0.5,
+        y: wing.position.y,
+        z: wing.position.z,
+      });
+    }
+    scene.add(birds);
+  }
+
+  function buildMist() {
+    mist = new THREE.Group();
+    const mat = new THREE.MeshBasicMaterial({
+      map: tx(texMist(), { wrap: THREE.ClampToEdgeWrapping }),
+      transparent: true,
+      opacity: 0.28,
+      depthWrite: false,
+      fog: true,
+      side: THREE.DoubleSide,
+    });
+    for (let i = 0; i < (MOBILE ? 2 : 4); i++) {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(28, 3.2), mat.clone());
+      m.position.set((i - 1.5) * 8, 0.6 + (i % 2) * 0.3, -6 + i * 3.5);
+      m.rotation.x = -0.08;
+      mist.add(m);
+    }
+    town.add(mist);
   }
 
   function wordmark(parent) {
@@ -429,6 +705,8 @@ export function createTown({ THREE, canvas, MOBILE, vpW, vpH, clamp, lerp, CAM, 
     basilica(town, plasters[2], roofC, brickC);
     townHall(town, plasters[0], roofC);
     walls(town, brickC);
+    well(town);
+    stalls(town, plasters[1]);
     setLoad(72);
 
     [
@@ -438,6 +716,11 @@ export function createTown({ THREE, canvas, MOBILE, vpW, vpH, clamp, lerp, CAM, 
       [4.8, 2.2],
       [-4.8, -4.4],
       [4.8, -4.4],
+      [-7.2, -10.5],
+      [7.2, -10.5],
+      [0, 10.4],
+      [-9.5, 5.5],
+      [9.5, 5.5],
     ].forEach((p) => {
       lantern(town, p[0], p[1]);
     });
@@ -450,7 +733,7 @@ export function createTown({ THREE, canvas, MOBILE, vpW, vpH, clamp, lerp, CAM, 
     moon.position.set(8.5, 14.5, -28);
     town.add(moon);
 
-    const glow = new THREE.Mesh(
+    moonGlow = new THREE.Mesh(
       new THREE.CircleGeometry(5.4, 24),
       new THREE.MeshBasicMaterial({
         color: 0xc44520,
@@ -460,10 +743,30 @@ export function createTown({ THREE, canvas, MOBILE, vpW, vpH, clamp, lerp, CAM, 
         depthWrite: false,
       })
     );
-    glow.position.copy(moon.position);
-    town.add(glow);
+    moonGlow.position.copy(moon.position);
+    town.add(moonGlow);
+
+    /* Soft moon shaft */
+    if (!MOBILE) {
+      const shaft = new THREE.Mesh(
+        new THREE.PlaneGeometry(4.5, 22),
+        new THREE.MeshBasicMaterial({
+          color: 0xc44520,
+          transparent: true,
+          opacity: 0.045,
+          depthWrite: false,
+          fog: false,
+          side: THREE.DoubleSide,
+        })
+      );
+      shaft.position.set(6.2, 6, -18);
+      shaft.rotation.z = -0.35;
+      shaft.rotation.x = 0.2;
+      town.add(shaft);
+    }
 
     wordmark(town);
+    buildMist();
 
     const hill = new THREE.Mesh(
       new THREE.PlaneGeometry(120, 28),
@@ -472,6 +775,10 @@ export function createTown({ THREE, canvas, MOBILE, vpW, vpH, clamp, lerp, CAM, 
     hill.position.set(0, 4, -42);
     town.add(hill);
     setLoad(80);
+
+    buildStars();
+    if (!REDUCE) buildEmbers();
+    buildBirds();
   }
 
   function initGL() {
@@ -508,18 +815,20 @@ export function createTown({ THREE, canvas, MOBILE, vpW, vpH, clamp, lerp, CAM, 
 
     camera = new THREE.PerspectiveCamera(36, vpW() / vpH(), 0.25, 180);
 
-    const sky = new THREE.Mesh(
-      new THREE.SphereGeometry(90, MOBILE ? 16 : 24, MOBILE ? 12 : 16),
-      new THREE.MeshBasicMaterial({
-        map: tx(texSky(), { wrap: THREE.ClampToEdgeWrapping }),
-        side: THREE.BackSide,
-        fog: false,
-      })
+    scene.add(
+      new THREE.Mesh(
+        new THREE.SphereGeometry(90, MOBILE ? 16 : 24, MOBILE ? 12 : 16),
+        new THREE.MeshBasicMaterial({
+          map: tx(texSky(), { wrap: THREE.ClampToEdgeWrapping }),
+          side: THREE.BackSide,
+          fog: false,
+        })
+      )
     );
-    scene.add(sky);
 
-    scene.add(new THREE.HemisphereLight(0x6a8498, 0x3a2014, 0.55));
-    const sun = new THREE.DirectionalLight(0xffd0a8, 0.85);
+    hemi = new THREE.HemisphereLight(0x6a8498, 0x3a2014, 0.55);
+    scene.add(hemi);
+    sun = new THREE.DirectionalLight(0xffd0a8, 0.85);
     sun.position.set(-12, 18, 10);
     sun.castShadow = !MOBILE;
     if (!MOBILE) {
@@ -532,7 +841,7 @@ export function createTown({ THREE, canvas, MOBILE, vpW, vpH, clamp, lerp, CAM, 
       sun.shadow.camera.bottom = -12;
     }
     scene.add(sun);
-    const fill = new THREE.DirectionalLight(0x8899aa, 0.22);
+    fill = new THREE.DirectionalLight(0x8899aa, 0.22);
     fill.position.set(10, 6, 8);
     scene.add(fill);
 
@@ -575,6 +884,100 @@ export function createTown({ THREE, canvas, MOBILE, vpW, vpH, clamp, lerp, CAM, 
     if (wordMesh) wordMesh.material.opacity = clamp(1.05 - u * 0.55, 0.08, 0.9);
   }
 
+  function setAfterDusk(on) {
+    afterDusk = !!on;
+    if (!renderer || !scene) return;
+    if (afterDusk) {
+      scene.fog.density = 0.048;
+      scene.fog.color.set(0x0e0a08);
+      renderer.toneMappingExposure = 0.72;
+      if (hemi) hemi.intensity = 0.32;
+      if (sun) sun.intensity = 0.45;
+      if (fill) fill.intensity = 0.12;
+      if (stars) stars.material.opacity = 0.85;
+      if (moon) moon.material.color.set(0xd06038);
+      if (moonGlow) moonGlow.material.opacity = 0.28;
+    } else {
+      scene.fog.density = 0.036;
+      scene.fog.color.set(0x140e0b);
+      renderer.toneMappingExposure = 0.88;
+      if (hemi) hemi.intensity = 0.55;
+      if (sun) sun.intensity = 0.85;
+      if (fill) fill.intensity = 0.22;
+      if (stars) stars.material.opacity = 0.55;
+      if (moon) moon.material.color.set(0xe07040);
+      if (moonGlow) moonGlow.material.opacity = 0.18;
+    }
+  }
+
+  function tick(now) {
+    const t = now * 0.001;
+    lanterns.forEach((l, i) => {
+      const base = afterDusk ? 1.35 : 0.95;
+      l.intensity = base + Math.sin(now * 0.004 + i * 1.7) * (afterDusk ? 0.28 : 0.18);
+      l.distance = afterDusk ? 9.2 : 7.5;
+    });
+    if (moon) {
+      moon.position.x = 8.5 + Math.sin(now * 0.00012) * 0.4;
+      moon.position.y = 14.5 + Math.sin(now * 0.00009) * 0.15;
+      if (moonGlow) moonGlow.position.copy(moon.position);
+    }
+    if (REDUCE) return;
+
+    if (stars) {
+      stars.rotation.y = now * 0.000015;
+      stars.material.opacity =
+        (afterDusk ? 0.85 : 0.55) * (0.88 + Math.sin(now * 0.0012) * 0.12);
+    }
+
+    if (embers && emberState.pos && emberState.vel) {
+      const pos = emberState.pos;
+      const vel = emberState.vel;
+      const n = pos.length / 3;
+      const dt = 0.016;
+      for (let i = 0; i < n; i++) {
+        pos[i * 3] += vel[i * 3] * dt;
+        pos[i * 3 + 1] += vel[i * 3 + 1] * dt;
+        pos[i * 3 + 2] += vel[i * 3 + 2] * dt;
+        vel[i * 3] += Math.sin(t + i) * 0.002;
+        if (pos[i * 3 + 1] > 6.5 || Math.abs(pos[i * 3]) > 14) resetEmber(pos, vel, i, false);
+      }
+      embers.geometry.attributes.position.needsUpdate = true;
+      embers.material.opacity = afterDusk ? 0.85 : 0.65;
+    }
+
+    smokeState.forEach((s) => {
+      const m = s.mesh;
+      if (!m) return;
+      const rise = ((t * s.speed + s.phase) % 4) / 4;
+      m.position.y = s.baseY + rise * 2.4;
+      m.position.x += Math.sin(t * 0.4 + s.phase) * 0.002;
+      m.material.opacity = (1 - rise) * (afterDusk ? 0.45 : 0.32);
+      m.scale.setScalar(0.7 + rise * 1.4);
+      if (camera) m.quaternion.copy(camera.quaternion);
+    });
+
+    birdState.forEach((b) => {
+      b.t += b.speed * 0.016;
+      const m = b.mesh;
+      m.position.x = -28 + ((b.t * 4) % 56);
+      m.position.y = b.y + Math.sin(b.t * 2.2) * b.amp;
+      m.position.z = b.z + Math.sin(b.t * 0.7) * 2;
+      m.rotation.z = Math.sin(b.t * 8) * 0.35;
+    });
+
+    if (mist) {
+      mist.children.forEach((m, i) => {
+        m.position.x = Math.sin(t * 0.08 + i) * 1.2 + (i - 1.5) * 8;
+        m.material.opacity = (afterDusk ? 0.4 : 0.26) * (0.85 + Math.sin(t * 0.3 + i) * 0.15);
+      });
+    }
+
+    /* Keep after-dusk in sync with body class without polling every frame from CSS */
+    const duskNow = document.body.classList.contains('is-after-dusk');
+    if (duskNow !== afterDusk) setAfterDusk(duskNow);
+  }
+
   initGL();
 
   return {
@@ -600,5 +1003,7 @@ export function createTown({ THREE, canvas, MOBILE, vpW, vpH, clamp, lerp, CAM, 
       return curveT;
     },
     applyCam,
+    tick,
+    setAfterDusk,
   };
 }

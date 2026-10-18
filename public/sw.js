@@ -1,6 +1,27 @@
 /* Bardejov — keep the dusk walk on the square when the signal drops. */
-const CACHE = 'bv-dusk-3';
+const VERSION = 'bv-dusk-4';
+const SHELL = `${VERSION}-shell`;
+const STATIC = `${VERSION}-static`;
+const MEDIA = `${VERSION}-media`;
+const ALL = [SHELL, STATIC, MEDIA];
+
 const LANGS = ['en', 'cs', 'pl', 'hu', 'uk'];
+const NAV_TIMEOUT_MS = 2800;
+const MEDIA_MAX = 48;
+const STATIC_MAX = 40;
+
+const HERO = [
+  'square-wide-800',
+  'square-800',
+  'then-800',
+  'basilica-800',
+  'radnica-800',
+  'walls-800',
+  'houses-800',
+  'synagogue-800',
+  'spa-800',
+];
+
 const PRECACHE = [
   './',
   './index.html',
@@ -8,59 +29,38 @@ const PRECACHE = [
   './500.html',
   './manifest.webmanifest',
   './icon.svg',
+  './icon-180.png',
   ...LANGS.map((id) => `./${id}/`),
-  './assets/square-wide-800.avif',
-  './assets/square-800.avif',
-  './assets/then-800.avif',
-  './assets/basilica-800.avif',
-  './assets/radnica-800.avif',
-  './assets/walls-800.avif',
-  './assets/houses-800.avif',
-  './assets/synagogue-800.avif',
-  './assets/spa-800.avif',
-  './assets/square-wide-800.webp',
-  './assets/square-800.webp',
-  './assets/then-800.webp',
+  ...HERO.flatMap((name) => [`./assets/${name}.avif`, `./assets/${name}.webp`]),
 ];
-
-self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches
-      .open(CACHE)
-      .then((cache) => Promise.all(PRECACHE.map((u) => cache.add(u).catch(() => {}))))
-      .then(() => self.skipWaiting())
-  );
-});
-
-self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches
-      .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
-      .then(() => self.clients.claim())
-  );
-});
 
 function sameOrigin(url) {
   return url.origin === self.location.origin;
+}
+
+function pathOf(url) {
+  return url.pathname;
 }
 
 function isPage(request, url) {
   return request.mode === 'navigate' || (request.destination === 'document' && sameOrigin(url));
 }
 
+function isMedia(url) {
+  return /\.(avif|webp|jpe?g|png|gif|mp3|svg)(\?|$)/i.test(pathOf(url));
+}
+
+function isStaticAsset(url) {
+  const p = pathOf(url);
+  return (
+    p.includes('/assets/') && /\.(js|css|woff2)(\?|$)/i.test(p)
+  ) || /\.(js|css|woff2|webmanifest|json)(\?|$)/i.test(p);
+}
+
 function isKeep(url) {
   if (!sameOrigin(url)) return false;
-  const path = url.pathname;
-  return (
-    path.includes('/assets/') ||
-    path.endsWith('.js') ||
-    path.endsWith('.css') ||
-    path.endsWith('.woff2') ||
-    path.endsWith('.json') ||
-    path.endsWith('.webmanifest') ||
-    path.endsWith('.svg')
-  );
+  if (pathOf(url).endsWith('/sw.js')) return false;
+  return isStaticAsset(url) || isMedia(url);
 }
 
 function langShell(url) {
@@ -71,12 +71,37 @@ function langShell(url) {
 
 function isKnownShell(url) {
   const path = url.pathname.replace(/\/+$/, '') || '/';
-  if (/\/(en|cs|pl|hu|uk)$/.test(path)) return true;
+  if (path === '/' || path === '' || /\/index\.html$/.test(path)) return true;
+  if (/\/(en|cs|pl|hu|uk)(?:\/index\.html)?$/.test(path)) return true;
   if (/\/(404|500)(?:\.html)?$/.test(path)) return true;
-  if (path.endsWith('/index.html') || /\/$/.test(url.pathname) || path.split('/').filter(Boolean).length <= 1) {
-    return path === '' || path === '/' || /\/index\.html$/.test(path) || /\/(en|cs|pl|hu|uk)$/.test(path);
-  }
   return false;
+}
+
+async function putSafe(cache, key, res) {
+  try {
+    await cache.put(key, res);
+  } catch {}
+}
+
+async function trimCache(name, max) {
+  const cache = await caches.open(name);
+  const keys = await cache.keys();
+  if (keys.length <= max) return;
+  await Promise.all(keys.slice(0, keys.length - max).map((k) => cache.delete(k)));
+}
+
+async function addAllSettled(cache, urls) {
+  /* Bounded concurrency so install stays snappy on weak links. */
+  const queue = urls.slice();
+  const workers = Array.from({ length: Math.min(6, queue.length) }, async () => {
+    while (queue.length) {
+      const u = queue.shift();
+      try {
+        await cache.add(u);
+      } catch {}
+    }
+  });
+  await Promise.all(workers);
 }
 
 async function matchPage(cache, request, url) {
@@ -98,51 +123,114 @@ async function matchPage(cache, request, url) {
   return (await cache.match('./index.html')) || (await cache.match('./'));
 }
 
+function fromNetwork(request, ms) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), ms);
+  return fetch(request, { signal: ctrl.signal }).finally(() => clearTimeout(timer));
+}
+
+async function networkFirstPage(event, request, url) {
+  const cache = await caches.open(SHELL);
+  try {
+    const res = await fromNetwork(request, NAV_TIMEOUT_MS);
+    if (res.status === 404) {
+      return (await cache.match('./404.html')) || res;
+    }
+    if (res.status >= 500) {
+      return (await cache.match('./500.html')) || res;
+    }
+    if (res.ok) {
+      event.waitUntil(
+        Promise.all([
+          putSafe(cache, request, res.clone()),
+          putSafe(cache, langShell(url), res.clone()),
+        ])
+      );
+    }
+    return res;
+  } catch {
+    return (await matchPage(cache, request, url)) || new Response('Offline', { status: 503 });
+  }
+}
+
+async function staleWhileRevalidate(event, request, cacheName, max) {
+  const cache = await caches.open(cacheName);
+  const hit = await cache.match(request);
+  const fetchPromise = fetch(request)
+    .then((res) => {
+      if (res.ok) {
+        event.waitUntil(
+          putSafe(cache, request, res.clone()).then(() => (max ? trimCache(cacheName, max) : undefined))
+        );
+      }
+      return res;
+    })
+    .catch(() => hit);
+  return hit || fetchPromise;
+}
+
+async function cacheFirst(event, request, cacheName, max) {
+  const cache = await caches.open(cacheName);
+  const hit = await cache.match(request);
+  if (hit) return hit;
+  const res = await fetch(request);
+  if (res.ok) {
+    event.waitUntil(
+      putSafe(cache, request, res.clone()).then(() => (max ? trimCache(cacheName, max) : undefined))
+    );
+  }
+  return res;
+}
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches
+      .open(SHELL)
+      .then((cache) => addAllSettled(cache, PRECACHE))
+      .then(() => self.skipWaiting())
+  );
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches
+      .keys()
+      .then((keys) =>
+        Promise.all(keys.filter((k) => !ALL.includes(k) && !k.startsWith(`${VERSION}-`)).map((k) => caches.delete(k)))
+      )
+      .then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener('message', (event) => {
+  const data = event.data;
+  if (!data || typeof data !== 'object') return;
+  if (data.type === 'SKIP_WAITING') self.skipWaiting();
+  if (data.type === 'CLEAR_CACHES') {
+    event.waitUntil(caches.keys().then((keys) => Promise.all(keys.map((k) => caches.delete(k)))));
+  }
+});
+
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
+  /* Bypass opaque range requests (media scrubbing). */
+  if (req.headers.get('range')) return;
+
   const url = new URL(req.url);
   if (!sameOrigin(url)) return;
 
   if (isPage(req, url)) {
-    event.respondWith(
-      fetch(req)
-        .then(async (res) => {
-          if (res.status === 404) {
-            const cached = await caches.open(CACHE).then((c) => c.match('./404.html'));
-            return cached || res;
-          }
-          if (res.status === 500) {
-            const cached = await caches.open(CACHE).then((c) => c.match('./500.html'));
-            return cached || res;
-          }
-          if (res.ok) {
-            const byReq = res.clone();
-            const byLang = res.clone();
-            caches.open(CACHE).then((c) => {
-              c.put(req, byReq);
-              c.put(langShell(url), byLang).catch(() => {});
-            });
-          }
-          return res;
-        })
-        .catch(() => caches.open(CACHE).then((c) => matchPage(c, req, url)))
-    );
+    event.respondWith(networkFirstPage(event, req, url));
     return;
   }
 
   if (!isKeep(url)) return;
 
-  event.respondWith(
-    caches.match(req).then((hit) => {
-      if (hit) return hit;
-      return fetch(req).then((res) => {
-        if (res.ok) {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put(req, copy));
-        }
-        return res;
-      });
-    })
-  );
+  if (isMedia(url)) {
+    event.respondWith(cacheFirst(event, req, MEDIA, MEDIA_MAX));
+    return;
+  }
+
+  event.respondWith(staleWhileRevalidate(event, req, STATIC, STATIC_MAX));
 });
