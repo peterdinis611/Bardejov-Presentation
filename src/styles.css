@@ -477,7 +477,12 @@ h1,h2,h3{ font-family:var(--display); font-weight:600; margin:0; letter-spacing:
 .hero-side .v{ writing-mode:vertical-rl; font-size:13px; letter-spacing:.5em; color:rgba(240,226,204,.48); }
 @keyframes cue{ 0%{transform:scaleX(0)} 42%{transform:scaleX(1)} 100%{transform:scaleX(1) translateX(100%)} }
 
-.sec{ position:relative; padding:clamp(108px,16vh,200px) var(--gutter-r) clamp(88px,14vh,180px) var(--gutter); }
+.sec{
+  position:relative;
+  padding:clamp(108px,16vh,200px) var(--gutter-r) clamp(88px,14vh,180px) var(--gutter);
+  content-visibility:auto;
+  contain-intrinsic-size:auto 720px;
+}
 .sec > *:not(.fg){ position:relative; z-index:2; }
 .sec::before{
   content:''; position:absolute; inset:0; z-index:0; pointer-events:none;
@@ -862,6 +867,104 @@ button.card{ -webkit-appearance:none; appearance:none; background:none; border:0
 .rise:hover .rise-wick i, .rise:focus-visible .rise-wick i{ height:100%; }
 html.is-tour .rise, html.nav-open .rise, html.is-sheet .rise{
   opacity:0; visibility:hidden; pointer-events:none;
+}
+
+/* Pečať dňa — Latin seals collected along the dusk axis */
+.seals{
+  position:fixed; z-index:44;
+  left:var(--gutter); bottom:calc(18px + var(--safe-b));
+  width:min(220px, calc(100vw - 96px));
+  padding:12px 14px 10px;
+  border:1px solid rgba(224,180,90,.28);
+  background:
+    linear-gradient(165deg, rgba(42,26,18,.88), rgba(14,10,8,.94)),
+    repeating-linear-gradient(-12deg, transparent, transparent 7px, rgba(240,226,204,.02) 7px, rgba(240,226,204,.02) 8px);
+  box-shadow:inset 0 1px 0 rgba(246,234,212,.08), 0 12px 40px rgba(8,4,2,.45);
+  opacity:0; transform:translate3d(0,12px,0);
+  transition:opacity .5s var(--ease), transform .55s var(--ease-out);
+  pointer-events:none;
+}
+.seals.is-lit{
+  opacity:1; transform:none; pointer-events:auto;
+}
+.seals-head{
+  display:flex; align-items:baseline; justify-content:space-between; gap:8px;
+  margin-bottom:4px;
+}
+.seals-head .lat{
+  font-size:9px; letter-spacing:.28em; color:var(--gold);
+}
+.seals-share{
+  font-size:9px; letter-spacing:.14em; text-transform:uppercase;
+  color:var(--bone-dim); border-bottom:1px solid transparent;
+  padding:0; background:none;
+}
+.seals-share:hover, .seals-share:focus-visible{
+  color:var(--bone); border-bottom-color:rgba(196,69,32,.55);
+}
+.seals-hint{
+  margin:0 0 10px; font-size:11px; line-height:1.35;
+  color:rgba(240,226,204,.48); font-family:var(--font-body);
+}
+.seals-list{
+  list-style:none; margin:0; padding:0;
+  display:flex; flex-wrap:wrap; gap:6px;
+}
+.seal{
+  width:54px; height:54px; border-radius:50%;
+  display:grid; place-items:center;
+  border:1px solid rgba(120,80,50,.35);
+  background:radial-gradient(circle at 35% 30%, rgba(60,36,24,.55), rgba(18,12,10,.9));
+  color:rgba(240,226,204,.22);
+  transition:border-color .4s, color .4s, box-shadow .4s, transform .45s var(--ease-out);
+}
+.seal b{
+  font-size:7px; letter-spacing:.06em; font-weight:600;
+  text-align:center; line-height:1.15; max-width:44px;
+}
+.seal.on{
+  border-color:rgba(196,69,32,.65);
+  color:var(--bone);
+  box-shadow:inset 0 0 0 1px rgba(224,180,90,.25), 0 0 14px rgba(196,69,32,.22);
+  animation:seal-press .55s var(--ease-out);
+}
+.seals.is-full .seal.on{
+  border-color:rgba(224,180,90,.7);
+  box-shadow:inset 0 0 0 1px rgba(224,180,90,.35), 0 0 16px rgba(209,74,34,.28);
+}
+.seals-toast{
+  position:absolute; left:14px; right:14px; bottom:calc(100% + 8px);
+  margin:0; padding:8px 10px;
+  font-size:11px; letter-spacing:.04em;
+  color:var(--bone);
+  background:rgba(16,10,8,.92);
+  border:1px solid rgba(196,69,32,.4);
+  opacity:0; transform:translateY(6px);
+  transition:opacity .35s, transform .4s var(--ease-out);
+  pointer-events:none;
+}
+.seals-toast.on{ opacity:1; transform:none; }
+@keyframes seal-press{
+  0%{ transform:scale(.72); }
+  60%{ transform:scale(1.06); }
+  100%{ transform:scale(1); }
+}
+html.is-tour .seals, html.nav-open .seals, html.is-sheet .seals{
+  opacity:0; pointer-events:none;
+}
+@media (max-width:720px){
+  .seals{
+    left:12px; right:auto; bottom:calc(14px + var(--safe-b));
+    width:min(168px, calc(100vw - 72px));
+    padding:10px 10px 8px;
+  }
+  .seal{ width:42px; height:42px; }
+  .seal b{ font-size:6px; max-width:36px; }
+  .seals-hint{ display:none; }
+}
+@media (prefers-reduced-motion:reduce){
+  .seal.on{ animation:none; }
+  .seals{ transition:none; }
 }
 
 .rail{ position:fixed; right:calc(var(--pad) - 4px); top:50%; transform:translateY(-50%); z-index:45;

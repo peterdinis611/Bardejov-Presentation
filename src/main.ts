@@ -4,11 +4,11 @@ import { wireHere, ZONE_CHAPTER } from './here';
 import './styles.css';
 import { hasLocale, I18N, LANGS, loadLocale } from './lang';
 import { registerPwa } from './pwa';
+import { createSeals } from './seal';
 import { jsonLdFromPack, langFromPathname, langUrl, OG_LOCALE } from './seo';
 import { siteUrl } from './site';
 import { createSpeech } from './speech';
 import { wireThen } from './then';
-import { createTown } from './town';
 import { createWalk, ITERS } from './walk';
 
 /* Bardejov — dusk walk through a live UNESCO square */
@@ -82,6 +82,7 @@ import { createWalk, ITERS } from './walk';
   let sheetId = null;
   let wxSnap = null;
   let hereApi = null;
+  let sealsApi = null;
   const spokeZones = (() => {
     try {
       return new Set(JSON.parse(sessionStorage.getItem('bv-spoke') || '[]'));
@@ -419,6 +420,7 @@ import { createWalk, ITERS } from './walk';
       }
     }
     const chapter = ZONE_CHAPTER[zone.id];
+    if (chapter) sealsApi?.stampSection(chapter);
     if (!chapter || spokeZones.has(zone.id)) return;
     spokeZones.add(zone.id);
     try {
@@ -439,11 +441,15 @@ import { createWalk, ITERS } from './walk';
   }
 
   let glPending = null;
+  let townApi = null;
+  let createTown = null;
   async function ensureGL() {
     if (renderer || document.body.classList.contains('no-webgl')) return;
     if (!glPending) {
       glPending = (async () => {
-        if (!THREE) THREE = await import('three');
+        const [threeMod, townMod] = await Promise.all([import('three'), import('./town')]);
+        if (!THREE) THREE = threeMod;
+        createTown = townMod.createTown;
         initGL();
       })().catch((err) => {
         glPending = null;
@@ -453,9 +459,8 @@ import { createWalk, ITERS } from './walk';
     await glPending;
   }
 
-  let townApi = null;
   function initGL() {
-    if (!THREE) throw new Error('three missing');
+    if (!THREE || !createTown) throw new Error('three missing');
     townApi = createTown({
       THREE,
       canvas,
@@ -485,7 +490,7 @@ import { createWalk, ITERS } from './walk';
   const SECS = $$('[data-cam]');
   let anchors = [],
     maxScroll = 1,
-    activeSec = 0,
+    activeSec = -1,
     lastY = 0;
 
   function measure() {
@@ -601,6 +606,7 @@ import { createWalk, ITERS } from './walk';
     if (share && !share.classList.contains('is-done')) share.textContent = ui('shareIter');
     syncDuskButton($('#snd'), { on: ui('soundOn'), off: ui('soundOff') });
     if (hereApi) hereApi.refresh();
+    sealsApi?.refresh();
     $$('#rail button').forEach((b, i) => {
       b.setAttribute('aria-label', `${ui('chapter')} ${i}`);
     });
@@ -1009,12 +1015,12 @@ import { createWalk, ITERS } from './walk';
     const sec = clamp(Math.round(RIG.prog), 0, SECS.length - 1);
     if (sec !== activeSec) {
       activeSec = sec;
+      const id = SECS[sec]?.id;
       const ni = navIndex(sec);
       $$('.nav-link').forEach((a, i) => {
         a.classList.toggle('on', i === ni);
       });
       $$('.chip').forEach((c, i) => {
-        const id = SECS[sec]?.id;
         const on =
           (i === 0 && id === 'gate') ||
           (i === 1 && id === 'pathways') ||
@@ -1026,6 +1032,8 @@ import { createWalk, ITERS } from './walk';
       $$('#rail button').forEach((b, i) => {
         b.classList.toggle('on', i === sec);
       });
+      if (id) sealsApi?.stampSection(id);
+      sealsApi?.stampDusk();
     }
     nav.classList.toggle('stuck', y > 24);
     syncRise(y);
@@ -1340,6 +1348,7 @@ import { createWalk, ITERS } from './walk';
     wireGuildWind();
     wireThen();
     hereApi = wireHere({ ui, fmt, onEnter: enterZone });
+    sealsApi = createSeals({ $, ui, fmt });
     const share = $('#iter-share');
     if (share) share.addEventListener('click', () => shareIter());
     const stats = $('.gate-stats');
@@ -1373,6 +1382,7 @@ import { createWalk, ITERS } from './walk';
 
   function loop(now) {
     requestAnimationFrame(loop);
+    if (document.hidden) return;
     updateProgress();
     RIG.mx += (RIG.tmx - RIG.mx) * 0.06;
     RIG.my += (RIG.tmy - RIG.my) * 0.06;

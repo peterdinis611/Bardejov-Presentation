@@ -971,6 +971,16 @@ document.body.classList.remove('is-locked');
   <span class="rise-wick" aria-hidden="true"><i></i></span>
 </button>
 
+<aside class="seals" id="seals" hidden aria-label="Pečate prehliadky">
+  <div class="seals-head">
+    <b class="lat" id="seals-title">Pečať dňa</b>
+    <button type="button" class="seals-share" id="seals-share" hidden data-cursor data-i18n="sealShare">Pošli pečate</button>
+  </div>
+  <p class="seals-hint" id="seals-hint">Prejdite kapitoly — každá nechá pečať.</p>
+  <ul class="seals-list" id="seals-list"></ul>
+  <p class="seals-toast" id="seals-toast" hidden role="status"></p>
+</aside>
+
 <div id="hots" aria-hidden="true">
   <button class="hot" type="button" data-place="hall" data-cursor><i></i><span data-i18n="hotHall">Radnica</span></button>
   <button class="hot" type="button" data-place="basilica" data-cursor><i></i><span data-i18n="hotTower">Veža</span></button>

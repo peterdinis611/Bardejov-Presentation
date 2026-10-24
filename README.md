@@ -62,6 +62,8 @@ Menu: Forum, Moenia, Memoria, Suburbium, **Iter**, Aquae. Päť chipov v heroi; 
 
 Zdieľanie dňa: `/?lang=pl&iter=half#walk`.
 
+**Pečať dňa** — pri scrollovaní kapitol zbierate latinské pečate (FORUM → VESPER). Po troch môžete zdieľať; po súmraku pribudne VESPER.
+
 **Počuj trasu** pri itinerári číta `voice.iter2h` / `iterHalf` / `iterFull`. Ak existuje `public/audio/{lang}-{section}.mp3`, prehrá sa súbor; inak Web Speech.
 
 ```bash
