@@ -4,6 +4,7 @@ import { wireHere, ZONE_CHAPTER } from './here';
 import './styles.css';
 import { hasLocale, I18N, LANGS, loadLocale } from './lang';
 import { registerPwa } from './pwa';
+import { createOfflinePack } from './offline';
 import { createSeals } from './seal';
 import { jsonLdFromPack, langFromPathname, langUrl, OG_LOCALE } from './seo';
 import { siteUrl } from './site';
@@ -83,6 +84,7 @@ import { createWalk, ITERS } from './walk';
   let wxSnap = null;
   let hereApi = null;
   let sealsApi = null;
+  let packApi = null;
   const spokeZones = (() => {
     try {
       return new Set(JSON.parse(sessionStorage.getItem('bv-spoke') || '[]'));
@@ -242,27 +244,34 @@ import { createWalk, ITERS } from './walk';
     endTour,
     getIterKey: () => iterKey,
   });
-  const { paintHoursAndWx, loadWeather, iterFromQuery, shareIter, setIter, focusStop } = createWalk(
-    {
-      $,
-      $$,
-      pack,
-      fallbackPack,
-      fmt,
-      ui,
-      getLang: () => lang,
-      getIterKey: () => iterKey,
-      setIterKey: (k) => {
-        iterKey = k;
-      },
-      getWxSnap: () => wxSnap,
-      setWxSnap: (v) => {
-        wxSnap = v;
-      },
-      openSheet,
-      iterData,
-    }
-  );
+  const {
+    paintHoursAndWx,
+    loadWeather,
+    iterFromQuery,
+    shareIter,
+    setIter,
+    focusStop,
+    markHereStop,
+  } = createWalk({
+    $,
+    $$,
+    pack,
+    fallbackPack,
+    fmt,
+    ui,
+    getLang: () => lang,
+    getIterKey: () => iterKey,
+    setIterKey: (k) => {
+      iterKey = k;
+    },
+    getWxSnap: () => wxSnap,
+    setWxSnap: (v) => {
+      wxSnap = v;
+      if (v?.code != null) townApi?.setWeather?.(v.code);
+    },
+    openSheet,
+    iterData,
+  });
 
   function openSheet(id: string, compact?: boolean) {
     const d = catalog(id);
@@ -421,6 +430,7 @@ import { createWalk, ITERS } from './walk';
     }
     const chapter = ZONE_CHAPTER[zone.id];
     if (chapter) sealsApi?.stampSection(chapter);
+    markHereStop?.(zone.id);
     if (!chapter || spokeZones.has(zone.id)) return;
     spokeZones.add(zone.id);
     try {
@@ -479,7 +489,31 @@ import { createWalk, ITERS } from './walk';
     camera = townApi.camera;
     curveP = townApi.curveP;
     townApi.setAfterDusk(document.body.classList.contains('is-after-dusk'));
+    if (wxSnap?.code != null) townApi.setWeather?.(wxSnap.code);
+    wireTownPick();
     initHots();
+  }
+
+  function wireTownPick() {
+    if (!canvas || canvas.dataset.pickBound) return;
+    canvas.dataset.pickBound = '1';
+    canvas.style.pointerEvents = 'auto';
+    let downX = 0;
+    let downY = 0;
+    canvas.addEventListener(
+      'pointerdown',
+      (e) => {
+        downX = e.clientX;
+        downY = e.clientY;
+      },
+      { passive: true }
+    );
+    canvas.addEventListener('pointerup', (e) => {
+      if (Math.hypot(e.clientX - downX, e.clientY - downY) > 10) return;
+      if (touring || sheetOpen) return;
+      const place = townApi?.pickAt?.(e.clientX, e.clientY);
+      if (place) openSheet(place, true);
+    });
   }
 
   function applyCam(u) {
@@ -607,6 +641,7 @@ import { createWalk, ITERS } from './walk';
     syncDuskButton($('#snd'), { on: ui('soundOn'), off: ui('soundOff') });
     if (hereApi) hereApi.refresh();
     sealsApi?.refresh();
+    packApi?.refresh();
     $$('#rail button').forEach((b, i) => {
       b.setAttribute('aria-label', `${ui('chapter')} ${i}`);
     });
@@ -1349,6 +1384,13 @@ import { createWalk, ITERS } from './walk';
     wireThen();
     hereApi = wireHere({ ui, fmt, onEnter: enterZone });
     sealsApi = createSeals({ $, ui, fmt });
+    packApi = createOfflinePack({
+      $,
+      ui,
+      getLang: () => lang,
+      getIterKey: () => iterKey,
+    });
+    window.setInterval(() => paintHoursAndWx(), 60000);
     const share = $('#iter-share');
     if (share) share.addEventListener('click', () => shareIter());
     const stats = $('.gate-stats');

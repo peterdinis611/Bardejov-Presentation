@@ -19,8 +19,14 @@ export function createTown({
     lanterns = [];
   let moon, moonGlow, wordMesh, sun, fill, hemi;
   let curveP, curveT;
-  let stars, embers, birds, mist;
+  let stars, embers, birds, mist, rain;
   let afterDusk = false;
+  let wxCode = 0;
+  let winterSky = false;
+  const pickables: any[] = [];
+  let raycaster: any = null;
+  let pointer = null;
+  const rainState = { pos: null as Float32Array | null, vel: null as Float32Array | null };
   const emberState = { pos: null as Float32Array | null, vel: null as Float32Array | null };
   const smokeState: { mesh: any; baseY: number; phase: number; speed: number }[] = [];
   const birdState: { mesh: any; t: number; speed: number; amp: number; y: number; z: number }[] = [];
@@ -286,6 +292,8 @@ export function createTown({
     const tower = new THREE.Mesh(new THREE.BoxGeometry(2.2, 9.6, 2.2), brick);
     tower.position.set(0, 4.8, -8.6);
     tower.castShadow = true;
+    tower.userData.place = 'basilica';
+    pickables.push(tower);
     g.add(tower);
     const spire = new THREE.Mesh(new THREE.ConeGeometry(1.15, 3.4, 4), roofMat);
     spire.position.set(0, 11.4, -8.6);
@@ -334,6 +342,8 @@ export function createTown({
     const body = new THREE.Mesh(new THREE.BoxGeometry(4.4, 3.6, 2.6), wall);
     body.position.y = 1.8;
     body.castShadow = true;
+    body.userData.place = 'hall';
+    pickables.push(body);
     g.add(body);
     const roofMat = new THREE.MeshStandardMaterial({
       map: tx(roofC, { repeat: [2, 1] }),
@@ -400,6 +410,8 @@ export function createTown({
     ].forEach((p) => {
       const b = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 1.9, 4.4, 8), bast);
       b.position.set(p[0], 2.2, p[1]);
+      b.userData.place = 'walls';
+      pickables.push(b);
       parent.add(b);
     });
   }
@@ -779,6 +791,38 @@ export function createTown({
     buildStars();
     if (!REDUCE) buildEmbers();
     buildBirds();
+    if (!REDUCE && !MOBILE) buildRain();
+    winterSky = new Date().getMonth() <= 2 || new Date().getMonth() >= 10;
+    applySeason();
+  }
+
+  function buildRain() {
+    const n = 220;
+    const pos = new Float32Array(n * 3);
+    const vel = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      pos[i * 3] = (Math.random() - 0.5) * 40;
+      pos[i * 3 + 1] = Math.random() * 18 + 2;
+      pos[i * 3 + 2] = (Math.random() - 0.5) * 40 - 4;
+      vel[i] = 8 + Math.random() * 10;
+    }
+    rainState.pos = pos;
+    rainState.vel = vel;
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    rain = new THREE.Points(
+      geo,
+      new THREE.PointsMaterial({
+        size: 0.05,
+        color: 0xa8b8c8,
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+        fog: true,
+      })
+    );
+    rain.visible = false;
+    scene.add(rain);
   }
 
   function initGL() {
@@ -884,30 +928,93 @@ export function createTown({
     if (wordMesh) wordMesh.material.opacity = clamp(1.05 - u * 0.55, 0.08, 0.9);
   }
 
+  function isWet(code) {
+    if (code == null) return false;
+    return (code >= 51 && code <= 67) || (code >= 71 && code <= 77) || code >= 80;
+  }
+  function isFoggy(code) {
+    return code != null && code >= 45 && code <= 48;
+  }
+
+  function applySeason() {
+    if (!scene?.fog) return;
+    if (winterSky) {
+      if (moon) moon.material.color.set(afterDusk ? 0xc8d0e0 : 0xd8c8b8);
+      if (moonGlow) {
+        moonGlow.material.color.set(0x8899aa);
+        moonGlow.material.opacity = afterDusk ? 0.22 : 0.12;
+      }
+      scene.fog.color.set(afterDusk ? 0x0c1014 : 0x12161a);
+    }
+  }
+
+  function setWeather(code) {
+    wxCode = code | 0;
+    if (!scene?.fog) return;
+    const wet = isWet(wxCode);
+    const foggy = isFoggy(wxCode);
+    let dens = afterDusk ? 0.048 : 0.036;
+    if (foggy) dens += 0.022;
+    if (wet) dens += 0.012;
+    if (winterSky) dens += 0.006;
+    scene.fog.density = dens;
+    if (rain) {
+      rain.visible = wet;
+      rain.material.opacity = wet ? (afterDusk ? 0.45 : 0.35) : 0;
+    }
+    if (mist) {
+      mist.children.forEach((m) => {
+        m.material.opacity = foggy || wet ? 0.48 : afterDusk ? 0.4 : 0.26;
+      });
+    }
+  }
+
   function setAfterDusk(on) {
     afterDusk = !!on;
     if (!renderer || !scene) return;
     if (afterDusk) {
       scene.fog.density = 0.048;
-      scene.fog.color.set(0x0e0a08);
-      renderer.toneMappingExposure = 0.72;
+      scene.fog.color.set(winterSky ? 0x0c1014 : 0x0e0a08);
+      renderer.toneMappingExposure = winterSky ? 0.68 : 0.72;
       if (hemi) hemi.intensity = 0.32;
       if (sun) sun.intensity = 0.45;
       if (fill) fill.intensity = 0.12;
       if (stars) stars.material.opacity = 0.85;
-      if (moon) moon.material.color.set(0xd06038);
-      if (moonGlow) moonGlow.material.opacity = 0.28;
+      if (moon) moon.material.color.set(winterSky ? 0xc8d0e0 : 0xd06038);
+      if (moonGlow) {
+        moonGlow.material.color.set(winterSky ? 0x8899aa : 0xc44520);
+        moonGlow.material.opacity = 0.28;
+      }
     } else {
       scene.fog.density = 0.036;
-      scene.fog.color.set(0x140e0b);
+      scene.fog.color.set(winterSky ? 0x12161a : 0x140e0b);
       renderer.toneMappingExposure = 0.88;
       if (hemi) hemi.intensity = 0.55;
       if (sun) sun.intensity = 0.85;
       if (fill) fill.intensity = 0.22;
       if (stars) stars.material.opacity = 0.55;
-      if (moon) moon.material.color.set(0xe07040);
-      if (moonGlow) moonGlow.material.opacity = 0.18;
+      if (moon) moon.material.color.set(winterSky ? 0xd8c8b8 : 0xe07040);
+      if (moonGlow) {
+        moonGlow.material.color.set(winterSky ? 0x8899aa : 0xc44520);
+        moonGlow.material.opacity = 0.18;
+      }
     }
+    setWeather(wxCode);
+    applySeason();
+  }
+
+  function pickAt(clientX, clientY) {
+    if (!THREE || !camera || !renderer || !pickables.length) return null;
+    if (!raycaster) {
+      raycaster = new THREE.Raycaster();
+      pointer = new THREE.Vector2();
+    }
+    const rect = canvas.getBoundingClientRect();
+    pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+    pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+    raycaster.setFromCamera(pointer, camera);
+    const hits = raycaster.intersectObjects(pickables, false);
+    return hits[0]?.object?.userData?.place || null;
   }
 
   function tick(now) {
@@ -966,11 +1073,27 @@ export function createTown({
       m.rotation.z = Math.sin(b.t * 8) * 0.35;
     });
 
-    if (mist) {
+    if (mist && !isFoggy(wxCode) && !isWet(wxCode)) {
       mist.children.forEach((m, i) => {
         m.position.x = Math.sin(t * 0.08 + i) * 1.2 + (i - 1.5) * 8;
         m.material.opacity = (afterDusk ? 0.4 : 0.26) * (0.85 + Math.sin(t * 0.3 + i) * 0.15);
       });
+    }
+
+    if (rain?.visible && rainState.pos && rainState.vel) {
+      const pos = rainState.pos;
+      const vel = rainState.vel;
+      const n = vel.length;
+      for (let i = 0; i < n; i++) {
+        pos[i * 3 + 1] -= vel[i] * 0.016;
+        pos[i * 3] += 0.02;
+        if (pos[i * 3 + 1] < 0) {
+          pos[i * 3 + 1] = 14 + Math.random() * 6;
+          pos[i * 3] = (Math.random() - 0.5) * 40;
+          pos[i * 3 + 2] = (Math.random() - 0.5) * 40 - 4;
+        }
+      }
+      rain.geometry.attributes.position.needsUpdate = true;
     }
 
     /* Keep after-dusk in sync with body class without polling every frame from CSS */
@@ -1005,5 +1128,7 @@ export function createTown({
     applyCam,
     tick,
     setAfterDusk,
+    setWeather,
+    pickAt,
   };
 }

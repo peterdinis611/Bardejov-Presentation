@@ -292,7 +292,24 @@
     "chipDusk3t": "Den",
     "chipDusk3p": "Zkratka: náměstí a předměstí, ne věž.",
     "chipDusk4t": "Pramen",
-    "chipDusk4p": "Lázně po západu — jiné světlo, táž cesta."
+    "chipDusk4p": "Lázně po západu — jiné světlo, táž cesta.",
+    "sealMapCap": "Dnes jsem prošel",
+    "sealMapShare": "Dnes jsem prošel Bardejov: {seals}",
+    "packBtn": "Připravit offline",
+    "packAria": "Stáhnout balík dne do zařízení",
+    "packBusy": "Připravuji…",
+    "packDone": "Offline připraveno",
+    "packErr": "Offline selhalo",
+    "vesperLeft": "Soumrak za {m} min",
+    "vesperDown": "Soumrak už padl",
+    "vesperWet": "Mokro — volte interiéry",
+    "stopCheck": "Označit zastávku",
+    "nowPlaza": "Kam teď: zůstaňte na náměstí — dlažba a štíty.",
+    "nowIndoor": "Kam teď: radnice a oltáře. Hradby nechte na sušší den.",
+    "nowSuburb": "Kam teď: předměstí a synagoga — věž nechte.",
+    "nowTower": "Kam teď: věž, dokud svítí.",
+    "nowHall": "Kam teď: radnice — muzeum ještě bere.",
+    "nowWalls": "Kam teď: okruh hradeb, dokud světlo drží."
   },
   "hints": [
     "Kladu kočičí hlavy",
@@ -406,7 +423,13 @@
     "duskRain": "Dnes déšť — radnice a oltáře, hradby nechte",
     "duskDown": "Soumrak už padl — dlažba a předměstí, věž nechte",
     "duskLong": "Světla dost na věž i zeď",
-    "lightTower": "Dnes poslední výstup na věž v {t}"
+    "lightTower": "Dnes poslední výstup na věž v {t}",
+    "nowPlaza": "Kam teď: zůstaňte na náměstí — dlažba a štíty.",
+    "nowIndoor": "Kam teď: radnice a oltáře. Hradby nechte na sušší den.",
+    "nowSuburb": "Kam teď: předměstí a synagoga — věž nechte.",
+    "nowTower": "Kam teď: věž, dokud svítí.",
+    "nowHall": "Kam teď: radnice — muzeum ještě bere.",
+    "nowWalls": "Kam teď: okruh hradeb, dokud světlo drží."
   },
   "hours": {
     "basWeek": "Po–pá 10:00–16:00",
@@ -465,14 +488,16 @@
       "lead": "Gotický suterén, renesanční patro. První budova v Uhrách, která sloužila městu, ne církvi ani hradbám.",
       "body": "Dnes Šarišské muzeum — historická expozice Svobodné královské město Bardejov. Cechovní truhlice, erb a síň, v níž je ještě slyšet jednání.",
       "mins": "45 min v muzeu",
-      "how": "Střed náměstí, Radničné námestie 48. Auto nechte u hradeb."
+      "how": "Střed náměstí, Radničné námestie 48. Auto nechte u hradeb.",
+      "access": "Přízemí přístupné · patro po schodech"
     },
     "basilica": {
       "title": "Bazilika sv. Jiljí",
       "lead": "Trojlodní gotika a jedenáct křídlových oltářů, které zůstaly na svých místech. Věž měří 72 metrů.",
       "body": "Každý oltář vázal cech. Hlavní novogotický oltář z roku 1878 je nejvyšší na Slovensku. Z věže je Šariš jako otevřená kniha.",
       "mins": "věž 20 min · interiér 35 min",
-      "how": "Severní kraj náměstí. Vstup z dlažby, věž po schodech."
+      "how": "Severní kraj náměstí. Vstup z dlažby, věž po schodech.",
+      "access": "Loď z dlažby · věž 72 m schodů · bez výtahu"
     },
     "walls": {
       "title": "Hradby a Hrubá bašta",
@@ -480,7 +505,7 @@
       "body": "Hrubá bašta je největší článek. Z ochozů je vidět, proč se náměstí vešlo dovnitř a předměstí zůstalo za zdí.",
       "mins": "30 min okruh",
       "how": "Východní a jižní úsek jsou nejčitelnější. Vstup u bašt, terén mírný.",
-      "access": "Sezónně · ověřte TIK"
+      "access": "Sezónní · mírný terén · ochozy schody · ověřte TIK"
     },
     "synagogue": {
       "title": "Synagoga",
@@ -511,7 +536,8 @@
       "body": "Osm minerálních pramenů, kolonáda a nejstarší skanzen na Slovensku. Sem se chodilo mlčet, když náměstí dohovořilo.",
       "mins": "90 min v parku",
       "how": "MHD linky 1, 2 a 5 ze Slovenské na zastávku Bardejovské Kúpele, parkoviště. Cca 15 min.",
-      "year": "prameny"
+      "year": "prameny",
+      "access": "Kolonáda rovina · park mírné stoupání"
     },
     "weavers": {
       "title": "Tkalci",

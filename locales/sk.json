@@ -239,6 +239,23 @@
     "sealToast": "Pečať {lat}",
     "sealDone": "Deň je pečaťou",
     "sealShareText": "Bardejov · {seals} · súmrak UNESCO",
+    "sealMapCap": "Dnes som prešiel",
+    "sealMapShare": "Dnes som prešiel Bardejov: {seals}",
+    "packBtn": "Pripraviť offline",
+    "packAria": "Stiahnuť balík dňa do zariadenia",
+    "packBusy": "Pripravujem…",
+    "packDone": "Offline pripravené",
+    "packErr": "Offline zlyhalo",
+    "vesperLeft": "Súmrak o {m} min",
+    "vesperDown": "Súmrak už padol",
+    "vesperWet": "Mokro — voľte interiéry",
+    "stopCheck": "Označiť zastávku",
+    "nowPlaza": "Kam teraz: ostaňte na námestí — dlažba a štíty.",
+    "nowIndoor": "Kam teraz: radnica a oltáre. Hradby nechajte na suchší deň.",
+    "nowSuburb": "Kam teraz: predmestie a synagóga — vežu nechajte.",
+    "nowTower": "Kam teraz: veža, kým ešte svieti.",
+    "nowHall": "Kam teraz: radnica — múzeum ešte berie.",
+    "nowWalls": "Kam teraz: okruh hradieb, kým svetlo drží.",
     "finCh": "Kapitola 04 — Doznievanie",
     "finH": "Kúpele",
     "finP": "Brána sa za vami nezatvára. Keď Šariš stíchne, ostáva tá istá cesta z námestia k prameňu — a nikdy to isté svetlo.",
@@ -406,7 +423,13 @@
     "duskRain": "Dnes dážď — radnica a oltáre, hradby nechajte",
     "duskDown": "Súmrak už padol — dlažba a predmestie, vežu nechajte",
     "duskLong": "Svetla dosť na vežu aj múr",
-    "lightTower": "Dnes posledný výstup na vežu o {t}"
+    "lightTower": "Dnes posledný výstup na vežu o {t}",
+    "nowPlaza": "Kam teraz: ostaňte na námestí — dlažba a štíty.",
+    "nowIndoor": "Kam teraz: radnica a oltáre. Hradby nechajte na suchší deň.",
+    "nowSuburb": "Kam teraz: predmestie a synagóga — vežu nechajte.",
+    "nowTower": "Kam teraz: veža, kým ešte svieti.",
+    "nowHall": "Kam teraz: radnica — múzeum ešte berie.",
+    "nowWalls": "Kam teraz: okruh hradieb, kým svetlo drží."
   },
   "hours": {
     "basWeek": "Po–pia 10:00–16:00",
@@ -458,21 +481,24 @@
       "lead": "Dvestošesťdesiat na osemdesiat metrov dlažby. V strede radnica, na severe veža, po troch stranách štyridsaťšesť meštianskych štítov.",
       "body": "Toto námestie bolo trhom na ceste medzi Čiernym a Baltským morom. V roku 1376 sa stalo slobodným kráľovským mestom. UNESCO ho v roku 2000 zapísalo ako jednu z najkompletnejších opevnených osnov v strednej Európe.",
       "mins": "20 min na dlažbe",
-      "how": "Stred mesta. Z autobusovej stanice 8 min po Dlhý rad. Námestie je pešie."
+      "how": "Stred mesta. Z autobusovej stanice 8 min po Dlhý rad. Námestie je pešie.",
+      "access": "Dlažba rovina · pešie · bez schodov"
     },
     "hall": {
       "title": "Mestská radnica",
       "lead": "Gotický suterén, renesančné poschodie. Prvá budova v Uhorsku, ktorá slúžila mestu, nie cirkvi ani hradbám.",
       "body": "Dnes Šarišské múzeum — historická expozícia Slobodné kráľovské mesto Bardejov. Cechové truhlice, erb a sieň, v ktorej sa ešte počuť rokovanie.",
       "mins": "45 min v múzeu",
-      "how": "Stred námestia, Radničné námestie 48. Auto nechajte pri hradbách."
+      "how": "Stred námestia, Radničné námestie 48. Auto nechajte pri hradbách.",
+      "access": "Prízemie prístupné · poschodie schodmi"
     },
     "basilica": {
       "title": "Bazilika sv. Egídia",
       "lead": "Trojloďová gotika a jedenásť krídlových oltárov, ktoré ostali na svojich miestach. Veža meria 72 metrov.",
       "body": "Každý oltár viazal cech. Hlavný neogotický oltár z roku 1878 je najvyšší na Slovensku. Z veže je Šariš ako otvorená kniha.",
       "mins": "veža 20 min · interiér 35 min",
-      "how": "Severný kraj námestia. Vstup z dlažby, veža po schodoch."
+      "how": "Severný kraj námestia. Vstup z dlažby, veža po schodoch.",
+      "access": "Loď z dlažby · veža 72 m schodov · bez výťahu"
     },
     "walls": {
       "title": "Hradby a Hrubá bašta",
@@ -480,7 +506,7 @@
       "body": "Hrubá bašta je najväčší článok. Z ochozov je vidieť, prečo sa námestie zmestilo dovnútra a predmestie ostalo za múrom.",
       "mins": "30 min okruh",
       "how": "Východný a južný úsek sú najčitateľnejšie. Vstup pri baštách, terén mierny.",
-      "access": "Sezónne · overte TIK"
+      "access": "Sezónne · terén mierny · ochozy schodmi · overte TIK"
     },
     "synagogue": {
       "title": "Synagóga",
@@ -511,7 +537,8 @@
       "body": "Osem minerálnych prameňov, kolonáda a najstarší skanzen na Slovensku. Sem sa chodilo mlčať, keď námestie dohovorilo.",
       "mins": "90 min v parku",
       "how": "MHD linky 1, 2 a 5 zo Slovenskej na zastávku Bardejovské Kúpele, parkovisko. Cca 15 min.",
-      "year": "pramene"
+      "year": "pramene",
+      "access": "Kolonáda rovina · park mierne stúpanie"
     },
     "weavers": {
       "title": "Tkáči",

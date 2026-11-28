@@ -292,7 +292,24 @@
     "chipDusk3t": "Day",
     "chipDusk3p": "Shortcut: square and suburb, not the tower.",
     "chipDusk4t": "Spring",
-    "chipDusk4p": "Spa after sunset — other light, same road."
+    "chipDusk4p": "Spa after sunset — other light, same road.",
+    "sealMapCap": "Today I walked",
+    "sealMapShare": "Today I walked Bardejov: {seals}",
+    "packBtn": "Prepare offline",
+    "packAria": "Download today’s pack to this device",
+    "packBusy": "Preparing…",
+    "packDone": "Offline ready",
+    "packErr": "Offline failed",
+    "vesperLeft": "Dusk in {m} min",
+    "vesperDown": "Dusk has fallen",
+    "vesperWet": "Wet — choose interiors",
+    "stopCheck": "Mark stop",
+    "nowPlaza": "Go now: stay on the square — cobbles and gables.",
+    "nowIndoor": "Go now: town hall and altars. Leave the walls for a drier day.",
+    "nowSuburb": "Go now: the suburb and synagogue — leave the tower.",
+    "nowTower": "Go now: the tower while light lasts.",
+    "nowHall": "Go now: the town hall museum is still open.",
+    "nowWalls": "Go now: the wall circuit while light holds."
   },
   "hints": [
     "Laying cat-head cobbles",
@@ -406,7 +423,13 @@
     "duskRain": "Rain today — town hall and altars, leave the walls",
     "duskDown": "Dusk has fallen — paving and suburb, leave the tower",
     "duskLong": "Light enough for the tower and the wall",
-    "lightTower": "Last tower climb today at {t}"
+    "lightTower": "Last tower climb today at {t}",
+    "nowPlaza": "Go now: stay on the square — cobbles and gables.",
+    "nowIndoor": "Go now: town hall and altars. Leave the walls for a drier day.",
+    "nowSuburb": "Go now: the suburb and synagogue — leave the tower.",
+    "nowTower": "Go now: the tower while light lasts.",
+    "nowHall": "Go now: the town hall museum is still open.",
+    "nowWalls": "Go now: the wall circuit while light holds."
   },
   "hours": {
     "basWeek": "Mon–Fri 10:00–16:00",
@@ -458,21 +481,24 @@
       "lead": "Two hundred and sixty by eighty metres of paving. The town hall in the middle, the tower to the north, forty-six burgher gables on three sides.",
       "body": "This square was a market on the road between the Black Sea and the Baltic. In 1376 it became a free royal town. UNESCO listed it in 2000 as one of the most complete fortified layouts in Central Europe.",
       "mins": "20 min on the paving",
-      "how": "Town centre. Eight minutes from the bus station along Dlhý rad. The square is pedestrian."
+      "how": "Town centre. Eight minutes from the bus station along Dlhý rad. The square is pedestrian.",
+      "access": "Level cobbles · pedestrian · no steps"
     },
     "hall": {
       "title": "Town Hall",
       "lead": "Gothic cellar, Renaissance storey. The first building in Hungary that served the town, not the church or the walls.",
       "body": "Today the Šariš Museum — the exhibition Free Royal Town of Bardejov. Guild chests, the arms, and a hall where debate can still be heard.",
       "mins": "45 min in the museum",
-      "how": "Centre of the square, Radničné námestie 48. Leave the car by the walls."
+      "how": "Centre of the square, Radničné námestie 48. Leave the car by the walls.",
+      "access": "Ground floor accessible · upper floor by stairs"
     },
     "basilica": {
       "title": "Basilica of St Giles",
       "lead": "Three-aisled Gothic and eleven winged altars that stayed in their places. The tower stands 72 metres.",
       "body": "Each altar bound a guild. The neo-Gothic high altar of 1878 is the tallest in Slovakia. From the tower Šariš reads like an open book.",
       "mins": "tower 20 min · interior 35 min",
-      "how": "Northern edge of the square. Enter from the paving; the tower by stairs."
+      "how": "Northern edge of the square. Enter from the paving; the tower by stairs.",
+      "access": "Nave from the square · tower 72 m of stairs · no lift"
     },
     "walls": {
       "title": "Walls and the Thick Bastion",
@@ -480,7 +506,7 @@
       "body": "The Thick Bastion is the largest link. From the wall-walk you see why the square fitted inside and the suburb stayed beyond the wall.",
       "mins": "30 min circuit",
       "how": "The eastern and southern stretches are the most legible. Enter at the bastions; the ground is gentle.",
-      "access": "Seasonal · check TIK"
+      "access": "Seasonal · gentle terrain · wall-walk by stairs · check TIK"
     },
     "synagogue": {
       "title": "Synagogue",
@@ -511,7 +537,8 @@
       "body": "Eight mineral springs, a colonnade and Slovakia’s oldest open-air museum. People came here to be silent once the square had finished speaking.",
       "mins": "90 min in the park",
       "how": "Buses 1, 2 and 5 from Slovenská to Bardejovské Kúpele, parkovisko. About 15 min.",
-      "year": "springs"
+      "year": "springs",
+      "access": "Colonnade level · park gentle slope"
     },
     "weavers": {
       "title": "Weavers",

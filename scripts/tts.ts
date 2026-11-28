@@ -7,6 +7,8 @@
   npm run tts -- --text "Vstúpite do Bardejova."
   npm run tts -- --list
   npm run tts -- --engine edge --out public/audio/sk-top.mp3 --section top
+  npm run tts -- --engine edge --batch --lang sk
+  npm run tts -- --engine edge --batch --langs sk,en,cs
 */
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -135,10 +137,7 @@ function speakSay(text, voice, rate, out) {
 async function speakEdge(text, voice, rate, out) {
   let Communicate: any;
   try {
-    // optional peer — installed only when generating MP3s
-    // @ts-expect-error optional dependency
     ({ Communicate } = await import('@travisvn/edge-tts'));
-
   } catch {
     fail('edge TTS needs @travisvn/edge-tts. Run: npm i -D @travisvn/edge-tts');
   }
@@ -187,6 +186,7 @@ function linesFor(pack, what, section, lang) {
 function parseArgs(argv) {
   const args = {
     lang: 'sk',
+    langs: null as string[] | null,
     what: 'voice',
     section: null,
     text: null,
@@ -195,6 +195,7 @@ function parseArgs(argv) {
     rate: 165,
     out: null,
     list: false,
+    batch: false,
     help: false,
   };
   const take = (flag, i) => {
@@ -206,7 +207,9 @@ function parseArgs(argv) {
     const a = argv[i];
     if (a === '--help' || a === '-h') args.help = true;
     else if (a === '--list') args.list = true;
+    else if (a === '--batch') args.batch = true;
     else if (a === '--lang') args.lang = take(a, i++);
+    else if (a === '--langs') args.langs = take(a, i++).split(',').map((s) => s.trim()).filter(Boolean);
     else if (a === '--what') args.what = take(a, i++);
     else if (a === '--section') args.section = take(a, i++);
     else if (a === '--text') args.text = take(a, i++);
@@ -218,6 +221,11 @@ function parseArgs(argv) {
   }
   if (args.help) return args;
   if (!LANGS.includes(args.lang)) fail(`--lang must be ${LANGS.join(', ')}`);
+  if (args.langs) {
+    for (const id of args.langs) {
+      if (!LANGS.includes(id)) fail(`--langs unknown: ${id}`);
+    }
+  }
   if (!['voice', 'tour', 'all'].includes(args.what)) fail('--what must be voice, tour or all');
   if (args.section && !VOICE_KEYS.includes(args.section)) {
     fail(`--section must be ${VOICE_KEYS.join(', ')}`);
@@ -240,13 +248,84 @@ function printHelp() {
   npm run tts -- --section gate
   npm run tts -- --text "Vstúpite do Bardejova."
   npm run tts -- --list
-  npm run tts -- --engine edge --out public/audio/sk-top.mp3 --section top`);
+  npm run tts -- --engine edge --out public/audio/sk-top.mp3 --section top
+  npm run tts -- --engine edge --batch --lang sk
+  npm run tts -- --engine edge --batch --langs sk,en`);
+}
+
+async function writeEdgeFile(text, lang, out, ratePct) {
+  const voice = EDGE_VOICE[lang];
+  await speakEdge(text, voice, ratePct, out);
+  console.error(`wrote ${out}`);
+}
+
+function speakSayMp3(text, voice, rate, out) {
+  const ffmpeg = which('ffmpeg');
+  if (!ffmpeg) fail('batch via say needs ffmpeg on PATH to write mp3');
+  mkdirSync(dirname(out), { recursive: true });
+  const aiff = join(tmpdir(), `bv-tts-${Date.now()}-${Math.random().toString(36).slice(2)}.aiff`);
+  speakSay(text, voice, rate, aiff);
+  const r = spawnSync(
+    ffmpeg,
+    ['-y', '-i', aiff, '-codec:a', 'libmp3lame', '-qscale:a', '4', out],
+    { stdio: 'ignore' }
+  );
+  try {
+    spawnSync('rm', ['-f', aiff]);
+  } catch {}
+  if (r.status !== 0) fail('ffmpeg failed converting say output to mp3');
+}
+
+async function runBatch(args) {
+  let engine = resolveEngine(args.engine);
+  /* Prefer macOS say→ffmpeg when available; edge websocket is flaky in CI/sandbox. */
+  if (engine === 'edge' && which('say') && which('ffmpeg')) {
+    console.error('batch · using say+ffmpeg (more reliable than edge here)');
+    engine = 'say';
+  }
+  if (engine === 'edge' && !which('say')) {
+    /* keep edge */
+  } else if (engine !== 'say' && engine !== 'edge') {
+    fail('--batch needs say+ffmpeg or edge');
+  }
+  const packs = loadI18n();
+  const ids = args.langs || [args.lang];
+  const keys = args.section ? [args.section] : VOICE_KEYS;
+  const ratePct = `${Math.max(-50, Math.min(50, args.rate - 175))}%`;
+  const audioDir = join(root, 'public', 'audio');
+  mkdirSync(audioDir, { recursive: true });
+  for (const lang of ids) {
+    const pack = packs[lang] || fail(`no i18n pack for ${lang}`);
+    const sayVoice = engine === 'say' ? pickSayVoice(lang, args.voice) : null;
+    if (engine === 'say' && !sayVoice) {
+      console.error(`skip lang ${lang} — no macOS voice; try --engine edge`);
+      continue;
+    }
+    for (const key of keys) {
+      const raw = pack.voice?.[key];
+      if (!raw) {
+        console.error(`skip ${lang}-${key} (missing)`);
+        continue;
+      }
+      const text = prepareSpeech(raw, lang);
+      const out = join(audioDir, `${lang}-${key}.mp3`);
+      console.error(`${engine} · ${lang} · ${key}`);
+      if (engine === 'say') speakSayMp3(text, sayVoice, args.rate, out);
+      else await writeEdgeFile(text, lang, out, ratePct);
+      console.error(`wrote ${out}`);
+    }
+  }
+  console.error(`batch done · ${ids.join(', ')} · ${keys.length} sections`);
 }
 
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   if (args.help) {
     printHelp();
+    return;
+  }
+  if (args.batch) {
+    await runBatch(args);
     return;
   }
   if (args.list) {

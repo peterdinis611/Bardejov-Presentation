@@ -62,13 +62,21 @@ Menu: Forum, Moenia, Memoria, Suburbium, **Iter**, Aquae. Päť chipov v heroi; 
 
 Zdieľanie dňa: `/?lang=pl&iter=half#walk`.
 
-**Pečať dňa** — pri scrollovaní kapitol zbierate latinské pečate (FORUM → VESPER). Po troch môžete zdieľať; po súmraku pribudne VESPER.
+**Pečať dňa** — pri scrollovaní kapitol zbierate latinské pečate (FORUM → VESPER). Po 4+ pečatiach SVG mapa dňa; po súmraku VESPER.
 
-**Počuj trasu** pri itinerári číta `voice.iter2h` / `iterHalf` / `iterFull`. Ak existuje `public/audio/{lang}-{section}.mp3`, prehrá sa súbor; inak Web Speech.
+**Súmrakový strip** — odpočítavanie k západu + „Kam teraz“ podľa hodín / dažďa / svetla.
+
+**ITER checklist** — zastávky s minútami, odškrtnutie a GPS „som tu“.
+
+**Offline balík** — button Pripraviť offline (hero + jazyk + iter MP3).
+
+**Three.js** — tap na radnicu / vežu / baštu otvorí sheet; dážď/hmla podľa Open-Meteo; zimný vs letný súmrak.
+
+**Počuj trasu** — ak existuje `public/audio/{lang}-{section}.mp3`, prehrá sa súbor; inak Web Speech.
 
 ```bash
-npm run tts -- --engine edge --lang sk --section gate --out public/audio/sk-gate.mp3
-npm run tts -- --engine edge --lang sk --section iter2h --out public/audio/sk-iter2h.mp3
+npm run tts -- --engine say --batch --lang sk
+npm run tts -- --engine say --batch --langs en,cs
 ```
 
 ## Stack

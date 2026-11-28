@@ -175,6 +175,7 @@ document.body.classList.remove('is-locked');
     </div>
   </nav>
   <div class="nav-tools">
+    <button type="button" class="pack-btn" id="pack-btn" data-cursor data-i18n="packBtn">Pripraviť offline</button>
     <button type="button" class="snd" id="snd" aria-pressed="false" data-cursor>
       <svg class="snd-wick" viewBox="0 0 12 18" fill="none" aria-hidden="true">
         <path d="M6 17c2.6 0 4.4-2 4.4-4.6C10.4 9 6 3.2 6 3.2S1.6 9 1.6 12.4C1.6 15 3.4 17 6 17z" fill="currentColor"/>
@@ -218,6 +219,11 @@ document.body.classList.remove('is-locked');
     </h1>
     <p class="hero-sub body" data-rv="up" data-i18n="heroSub">Vstúpte do najgotickejšieho mesta Slovenska tichými prahmi, kde cech, viera a hradby držia námestie pohromade.</p>
     <p class="wx hero-wx" data-wx data-rv="fade">Bardejov · súmrak Šariša</p>
+    <div class="vesper-bar" id="vesper-bar" hidden data-rv="fade">
+      <span class="vesper-label" id="vesper-label"></span>
+      <span class="vesper-track"><i id="vesper-fill"></i></span>
+    </div>
+    <p class="now-go" id="now-go" hidden data-rv="fade"></p>
     <button class="tour-mob" id="tour-mob" type="button" data-rv="fade" data-cursor data-i18n="tourMob">Súmraková prehliadka · 32 s</button>
   </div>
 
@@ -816,6 +822,7 @@ document.body.classList.remove('is-locked');
     <h2 class="display h-sec" data-rv="up" data-i18n="walkH">Jedna dlažba. Tri dĺžky dňa.</h2>
     <p class="wx walk-wx" data-wx data-rv="fade">Bardejov · súmrak Šariša</p>
     <p class="dusk-hint" id="dusk-hint" hidden></p>
+    <p class="now-go walk-now" data-now-go hidden></p>
   </div>
   <div class="iter-bar" data-rv="up">
     <div class="itabs" role="tablist">
@@ -890,6 +897,7 @@ document.body.classList.remove('is-locked');
           <a href="https://www.openstreetmap.org/?mlat=49.32715&amp;mlon=21.2692#map=16/49.32715/21.2692" target="_blank" rel="noopener noreferrer" data-cursor data-i18n-ext data-i18n="practMapSpa">Kúpele</a>
         </nav>
         <p class="ticket-note" data-i18n="practTik">Ceny podľa TIK Bardejov. Overte pred cestou.</p>
+        <button type="button" class="pack-btn pack-btn-ticket" id="pack-btn-ticket" data-cursor data-i18n="packBtn">Pripraviť offline</button>
       </aside>
     </div>
   </div>
@@ -978,6 +986,13 @@ document.body.classList.remove('is-locked');
   </div>
   <p class="seals-hint" id="seals-hint">Prejdite kapitoly — každá nechá pečať.</p>
   <ul class="seals-list" id="seals-list"></ul>
+  <div class="seals-map" id="seals-map" hidden>
+    <p class="seals-map-cap" id="seals-map-cap">Dnes som prešiel</p>
+    <svg viewBox="0 0 280 72" aria-hidden="true">
+      <path id="seals-map-line" class="seals-map-line" fill="none"/>
+      <g id="seals-map-path"></g>
+    </svg>
+  </div>
   <p class="seals-toast" id="seals-toast" hidden role="status"></p>
 </aside>
 

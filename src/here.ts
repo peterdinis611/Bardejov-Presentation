@@ -146,5 +146,9 @@ export function wireHere({ ui, fmt, onEnter }) {
   };
 
   btn?.addEventListener('click', ask);
-  return { refresh: () => paintHere(ui, fmt), ask };
+  return {
+    refresh: () => paintHere(ui, fmt),
+    ask,
+    getZone: () => lastZone,
+  };
 }

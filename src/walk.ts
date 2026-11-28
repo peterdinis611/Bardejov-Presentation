@@ -120,6 +120,7 @@ export function createWalk({
     paintDuskHint();
     paintLightCalendar();
     paintDuskMode();
+    paintNowGo();
   }
   function isWet(code) {
     if (code == null) return false;
@@ -129,14 +130,71 @@ export function createWalk({
     const wx = pack().wx || fallbackPack().wx || {};
     const wxSnap = getWxSnap();
     let line = '';
+    let minsLeft = null;
     if (wxSnap && isWet(wxSnap.code)) line = wx.duskRain || '';
     else if (wxSnap?.sunset) {
-      const mins = Math.round((wxSnap.sunset - Date.now()) / 60000);
-      if (mins <= 0) line = wx.duskDown || '';
-      else if (mins <= 90) line = fmt(wx.duskTower, { m: String(mins) });
+      minsLeft = Math.round((wxSnap.sunset - Date.now()) / 60000);
+      if (minsLeft <= 0) line = wx.duskDown || '';
+      else if (minsLeft <= 90) line = fmt(wx.duskTower, { m: String(minsLeft) });
       else line = wx.duskLong || '';
     }
     $$('.dusk-hint').forEach((el) => {
+      el.hidden = !line;
+      el.textContent = line;
+    });
+    paintVesperBar(minsLeft, !!(wxSnap && isWet(wxSnap.code)));
+  }
+
+  function paintVesperBar(minsLeft, wet) {
+    const bar = $('#vesper-bar');
+    if (!bar) return;
+    const fill = $('#vesper-fill');
+    const label = $('#vesper-label');
+    const after = document.body.classList.contains('is-after-dusk');
+    let show = false;
+    let text = '';
+    let pct = 0;
+    if (wet) {
+      show = true;
+      text = ui('vesperWet');
+      pct = 100;
+      bar.classList.add('is-wet');
+    } else if (after) {
+      show = true;
+      text = ui('vesperDown');
+      pct = 100;
+      bar.classList.remove('is-wet');
+      bar.classList.add('is-down');
+    } else if (minsLeft != null && minsLeft > 0 && minsLeft <= 120) {
+      show = true;
+      text = fmt(ui('vesperLeft'), { m: String(minsLeft) });
+      pct = Math.max(4, Math.min(100, Math.round((1 - minsLeft / 120) * 100)));
+      bar.classList.remove('is-wet', 'is-down');
+      bar.classList.toggle('is-near', minsLeft <= 45);
+    } else {
+      bar.classList.remove('is-wet', 'is-down', 'is-near');
+    }
+    bar.hidden = !show;
+    if (label) label.textContent = text;
+    if (fill) fill.style.width = `${pct}%`;
+    document.body.classList.toggle('is-vesper-near', !!(show && minsLeft != null && minsLeft <= 45 && !after && !wet));
+  }
+
+  function paintNowGo() {
+    const wx = pack().wx || fallbackPack().wx || {};
+    const wxSnap = getWxSnap();
+    const hrs = hoursToday();
+    const after = !!(wxSnap?.sunset && Date.now() >= wxSnap.sunset);
+    const wet = wxSnap && isWet(wxSnap.code);
+    const mins = wxSnap?.sunset ? Math.round((wxSnap.sunset - Date.now()) / 60000) : 999;
+    let key = 'nowPlaza';
+    if (wet) key = 'nowIndoor';
+    else if (after) key = 'nowSuburb';
+    else if (mins <= 50 && hrs.basUntil) key = 'nowTower';
+    else if (mins > 90 && hrs.hallUntil) key = 'nowHall';
+    else if (mins <= 90) key = 'nowWalls';
+    const line = wx[key] || ui(key) || '';
+    $$('#now-go, [data-now-go]').forEach((el) => {
       el.hidden = !line;
       el.textContent = line;
     });
@@ -292,17 +350,46 @@ export function createWalk({
     clearPlanFocus();
     if (list) {
       list.innerHTML = data.stops
-        .map(
-          (s) =>
-            `<li${s[2] ? ` data-place="${s[2]}" data-cursor` : ''}><div><b>${s[0]}</b><span>${s[1]}</span></div></li>`
-        )
+        .map((s) => {
+          const place = s[2] || '';
+          const mins = place ? STOP_MINS[place] || STOP_MINS[place === 'synagogue' ? 'suburb' : place] || 10 : '';
+          const minBit = mins ? `<i class="stop-mins">${mins}′</i>` : '';
+          return `<li${place ? ` data-place="${place}" data-cursor` : ''} class="stop-row">
+            <button type="button" class="stop-check" data-check="${place || ''}" aria-pressed="false" title="${ui('stopCheck')}"></button>
+            <div><b>${s[0]}</b><span>${s[1]}</span></div>${minBit}
+          </li>`;
+        })
         .join('');
       $$('#stops [data-place]').forEach((el) => {
-        el.addEventListener('click', () => {
+        el.addEventListener('click', (ev) => {
+          if ((ev.target as HTMLElement)?.closest?.('[data-check]')) return;
           const place = el.getAttribute('data-place');
           focusStop(place);
           openSheet(place);
         });
+      });
+      $$('#stops [data-check]').forEach((btn) => {
+        btn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          const place = btn.getAttribute('data-check');
+          if (!place) return;
+          const on = btn.getAttribute('aria-pressed') === 'true';
+          btn.setAttribute('aria-pressed', on ? 'false' : 'true');
+          btn.closest('li')?.classList.toggle('is-done', !on);
+          try {
+            const raw = JSON.parse(sessionStorage.getItem('bv-stops') || '{}');
+            raw[`${getIterKey()}:${place}`] = !on;
+            sessionStorage.setItem('bv-stops', JSON.stringify(raw));
+          } catch {}
+        });
+        try {
+          const raw = JSON.parse(sessionStorage.getItem('bv-stops') || '{}');
+          const place = btn.getAttribute('data-check');
+          if (place && raw[`${getIterKey()}:${place}`]) {
+            btn.setAttribute('aria-pressed', 'true');
+            btn.closest('li')?.classList.add('is-done');
+          }
+        } catch {}
       });
     }
     $$('.itab').forEach((b) => {
@@ -320,11 +407,28 @@ export function createWalk({
     syncWalkQuery();
   }
 
+  function markHereStop(zoneId) {
+    const map = {
+      forum: 'square',
+      basilica: 'basilica',
+      walls: 'walls',
+      suburb: 'synagogue',
+      spa: 'spa',
+    };
+    const place = map[zoneId];
+    if (!place) return;
+    $$('#stops [data-place]').forEach((li) => {
+      li.classList.toggle('is-here', li.getAttribute('data-place') === place);
+    });
+  }
+
   return {
     hoursToday,
     paintHoursAndWx,
     paintDuskHint,
     paintDuskMode,
+    paintNowGo,
+    paintVesperBar,
     loadWeather,
     iterFromQuery,
     walkHref,
@@ -333,5 +437,6 @@ export function createWalk({
     setIter,
     focusStop,
     clearPlanFocus,
+    markHereStop,
   };
 }

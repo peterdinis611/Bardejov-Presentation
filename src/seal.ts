@@ -14,6 +14,17 @@ const LAT: Record<SealId, string> = {
   vesper: 'VESPER',
 };
 
+/* Compact path nodes for the day-map SVG (viewBox 0 0 280 72). */
+const MAP_XY: Record<SealId, [number, number]> = {
+  forum: [24, 48],
+  moenia: [64, 28],
+  memoria: [108, 44],
+  suburbium: [148, 56],
+  iter: [188, 36],
+  aquae: [232, 22],
+  vesper: [264, 40],
+};
+
 const FROM_SEC: Record<string, SealId> = {
   gate: 'forum',
   pathways: 'moenia',
@@ -57,12 +68,39 @@ export function createSeals({
   const list = $('#seals-list');
   const toast = $('#seals-toast');
   const shareBtn = $('#seals-share');
+  const mapEl = $('#seals-map');
+  const mapPath = $('#seals-map-path');
+  const mapLine = $('#seals-map-line');
   if (!root || !list) {
     return { stampSection() {}, stampDusk() {}, refresh() {}, count: () => 0 };
   }
 
   const owned = loadSet();
   let toastTimer = 0;
+
+  function activePath(): SealId[] {
+    return SEAL_ORDER.filter((id) => owned.has(id));
+  }
+
+  function paintMap() {
+    if (!mapEl || !mapPath || !mapLine) return;
+    const path = activePath();
+    const show = path.length >= 4;
+    mapEl.hidden = !show;
+    root.classList.toggle('has-map', show);
+    if (!show) return;
+    const d = path.map((id, i) => {
+      const [x, y] = MAP_XY[id];
+      return `${i ? 'L' : 'M'}${x} ${y}`;
+    }).join(' ');
+    mapLine.setAttribute('d', d);
+    mapPath.innerHTML = path
+      .map((id) => {
+        const [x, y] = MAP_XY[id];
+        return `<g transform="translate(${x} ${y})"><circle r="5"/><text y="14">${LAT[id]}</text></g>`;
+      })
+      .join('');
+  }
 
   function paint() {
     list.innerHTML = '';
@@ -83,6 +121,7 @@ export function createSeals({
       shareBtn.hidden = n < 3;
       shareBtn.setAttribute('aria-label', ui('sealShare'));
     }
+    paintMap();
   }
 
   function flash(lat: string) {
@@ -123,11 +162,14 @@ export function createSeals({
     if (document.body.classList.contains('is-after-dusk')) stamp('vesper');
   }
 
+  function shareText() {
+    const seals = activePath().map((id) => LAT[id]).join(' · ');
+    if (owned.size >= 4) return fmt(ui('sealMapShare'), { seals });
+    return fmt(ui('sealShareText'), { seals });
+  }
+
   async function share() {
-    const seals = SEAL_ORDER.filter((id) => owned.has(id))
-      .map((id) => LAT[id])
-      .join(' · ');
-    const text = fmt(ui('sealShareText'), { seals });
+    const text = shareText();
     const url = location.href.split('#')[0];
     try {
       if (navigator.share) {
@@ -156,6 +198,8 @@ export function createSeals({
     if (title) title.textContent = ui('sealTitle');
     const hint = $('#seals-hint');
     if (hint) hint.textContent = ui('sealHint');
+    const mapCap = $('#seals-map-cap');
+    if (mapCap) mapCap.textContent = ui('sealMapCap');
     if (shareBtn) {
       shareBtn.textContent = ui('sealShare');
       shareBtn.setAttribute('aria-label', ui('sealShare'));

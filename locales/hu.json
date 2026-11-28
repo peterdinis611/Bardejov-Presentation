@@ -292,7 +292,24 @@
     "chipDusk3t": "Nap",
     "chipDusk3p": "Rövid út: tér és külváros, ne a torony.",
     "chipDusk4t": "Forrás",
-    "chipDusk4p": "Fürdő napnyugta után — más fény, ugyanaz az út."
+    "chipDusk4p": "Fürdő napnyugta után — más fény, ugyanaz az út.",
+    "sealMapCap": "Ma végigmentem",
+    "sealMapShare": "Ma végigmentem Bardejovon: {seals}",
+    "packBtn": "Offline előkészítés",
+    "packAria": "Napi csomag letöltése az eszközre",
+    "packBusy": "Készül…",
+    "packDone": "Offline kész",
+    "packErr": "Offline sikertelen",
+    "vesperLeft": "Alkony {m} perc múlva",
+    "vesperDown": "Az alkony már lehullt",
+    "vesperWet": "Nedves — beltér ajánlott",
+    "stopCheck": "Megálló jelölése",
+    "nowPlaza": "Most: maradjatok a téren — kockakő és oromzat.",
+    "nowIndoor": "Most: városháza és oltárok. A falakat szárazabb napra.",
+    "nowSuburb": "Most: külváros és zsinagóga — a tornyot hagyjátok.",
+    "nowTower": "Most: a torony, amíg világít.",
+    "nowHall": "Most: a városháza múzeuma még fogad.",
+    "nowWalls": "Most: a fal körút, amíg tart a fény."
   },
   "hints": [
     "Macskakövet rakok",
@@ -406,7 +423,13 @@
     "duskRain": "Ma eső — városháza és oltárok, a falakat hagyd",
     "duskDown": "Az alkony már leesett — kő és külváros, a tornyot hagyd",
     "duskLong": "Fény elég a toronyra és a falra",
-    "lightTower": "Ma az utolsó toronymászás {t}-kor"
+    "lightTower": "Ma az utolsó toronymászás {t}-kor",
+    "nowPlaza": "Most: maradjatok a téren — kockakő és oromzat.",
+    "nowIndoor": "Most: városháza és oltárok. A falakat szárazabb napra.",
+    "nowSuburb": "Most: külváros és zsinagóga — a tornyot hagyjátok.",
+    "nowTower": "Most: a torony, amíg világít.",
+    "nowHall": "Most: a városháza múzeuma még fogad.",
+    "nowWalls": "Most: a fal körút, amíg tart a fény."
   },
   "hours": {
     "basWeek": "H–p 10:00–16:00",
@@ -465,14 +488,16 @@
       "lead": "Gótikus alagsor, reneszánsz emelet. Az első épület Magyarországon, amely a városnak szolgált, nem az egyháznak vagy a falnak.",
       "body": "Ma Sárosi Múzeum — Szabad királyi város Bártfa kiállítás. Céhládák, címer és terem, ahol még hallani a tanácskozást.",
       "mins": "45 perc a múzeumban",
-      "how": "A tér közepe, Radničné námestie 48. Az autót a falaknál hagyja."
+      "how": "A tér közepe, Radničné námestie 48. Az autót a falaknál hagyja.",
+      "access": "Földszint elérhető · emelet lépcsőn"
     },
     "basilica": {
       "title": "Szent Egyed-bazilika",
       "lead": "Háromhajós gótika és tizenegy szárnyasoltár, amelyek a helyükön maradtak. A torony 72 méter.",
       "body": "Minden oltár céhet kötött. Az 1878-as neogót főoltár Szlovákia legmagasabbja. A toronyból Sáros nyitott könyv.",
       "mins": "torony 20 perc · belső 35 perc",
-      "how": "A tér északi széle. Belépés a kőről, torony lépcsőn."
+      "how": "A tér északi széle. Belépés a kőről, torony lépcsőn.",
+      "access": "Hajó a térről · torony 72 m lépcső · nincs lift"
     },
     "walls": {
       "title": "Falak és a Vastag bástya",
@@ -480,7 +505,7 @@
       "body": "A Vastag bástya a legnagyobb szem. A gyilokjáróról látszik, miért fért be a tér, és miért maradt a külváros a falon túl.",
       "mins": "30 perc kör",
       "how": "A keleti és déli szakasz a legolvashatóbb. Belépés a bástyáknál, enyhe terep.",
-      "access": "Szezonális · ellenőrizd a TIK-et"
+      "access": "Szezonális · enyhe terep · várfal lépcsőn · ellenőrizze a TIK-et"
     },
     "synagogue": {
       "title": "Zsinagóga",
@@ -511,7 +536,8 @@
       "body": "Nyolc ásványforrás, kolonád és Szlovákia legrégebbi skanzenje. Ide jöttek hallgatni, amikor a tér kimondta a magáét.",
       "mins": "90 perc a parkban",
       "how": "1-es, 2-es és 5-ös busz a Slovenskanáról Bardejovské Kúpele, parkovisko. Kb. 15 perc.",
-      "year": "források"
+      "year": "források",
+      "access": "Kolonnád sík · park enyhe emelkedő"
     },
     "weavers": {
       "title": "Takácsok",

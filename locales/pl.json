@@ -292,7 +292,24 @@
     "chipDusk3t": "Dzień",
     "chipDusk3p": "Skrót: rynek i przedmieście, nie wieża.",
     "chipDusk4t": "Źródło",
-    "chipDusk4p": "Uzdrowisko po zachodzie — inne światło, ta sama droga."
+    "chipDusk4p": "Uzdrowisko po zachodzie — inne światło, ta sama droga.",
+    "sealMapCap": "Dziś przeszedłem",
+    "sealMapShare": "Dziś przeszedłem Bardejov: {seals}",
+    "packBtn": "Przygotuj offline",
+    "packAria": "Pobierz paczkę dnia na urządzenie",
+    "packBusy": "Przygotowuję…",
+    "packDone": "Offline gotowe",
+    "packErr": "Offline nieudane",
+    "vesperLeft": "Zmierzch za {m} min",
+    "vesperDown": "Zmierzch już padł",
+    "vesperWet": "Mokro — wybierzcie wnętrza",
+    "stopCheck": "Oznacz przystanek",
+    "nowPlaza": "Teraz: zostańcie na rynku — bruk i szczyty.",
+    "nowIndoor": "Teraz: ratusz i ołtarze. Mury na suchszy dzień.",
+    "nowSuburb": "Teraz: przedmieście i synagoga — wieżę zostawcie.",
+    "nowTower": "Teraz: wieża, póki świeci.",
+    "nowHall": "Teraz: ratusz — muzeum jeszcze przyjmuje.",
+    "nowWalls": "Teraz: obwód murów, póki światło trzyma."
   },
   "hints": [
     "Kładę kocie łby",
@@ -406,7 +423,13 @@
     "duskRain": "Dziś deszcz — ratusz i ołtarze, mury odłóż",
     "duskDown": "Zmierzch już padł — bruk i przedmieście, wieżę odłóż",
     "duskLong": "Światła dość na wieżę i mur",
-    "lightTower": "Dziś ostatnie wejście na wieżę o {t}"
+    "lightTower": "Dziś ostatnie wejście na wieżę o {t}",
+    "nowPlaza": "Teraz: zostańcie na rynku — bruk i szczyty.",
+    "nowIndoor": "Teraz: ratusz i ołtarze. Mury na suchszy dzień.",
+    "nowSuburb": "Teraz: przedmieście i synagoga — wieżę zostawcie.",
+    "nowTower": "Teraz: wieża, póki świeci.",
+    "nowHall": "Teraz: ratusz — muzeum jeszcze przyjmuje.",
+    "nowWalls": "Teraz: obwód murów, póki światło trzyma."
   },
   "hours": {
     "basWeek": "Pn–pt 10:00–16:00",
@@ -465,14 +488,16 @@
       "lead": "Gotycka piwnica, renesansowe piętro. Pierwszy budynek na Węgrzech, który służył miastu, nie Kościołowi ani murom.",
       "body": "Dziś Muzeum Szaryskie — ekspozycja Wolne miasto królewskie Bardejów. Skrzynie cechowe, herb i sala, w której wciąż słychać naradę.",
       "mins": "45 min w muzeum",
-      "how": "Środek rynku, Radničné námestie 48. Samochód zostaw przy murach."
+      "how": "Środek rynku, Radničné námestie 48. Samochód zostaw przy murach.",
+      "access": "Parter dostępny · piętro schodami"
     },
     "basilica": {
       "title": "Bazylika św. Idziego",
       "lead": "Trójnawowy gotyk i jedenaście ołtarzy skrzydłowych, które pozostały na swoich miejscach. Wieża mierzy 72 metry.",
       "body": "Każdy ołtarz wiązał cech. Główny neogotycki ołtarz z 1878 jest najwyższy na Słowacji. Z wieży Szarysz czyta się jak otwarta księga.",
       "mins": "wieża 20 min · wnętrze 35 min",
-      "how": "Północny skraj rynku. Wejście z bruku, wieża schodami."
+      "how": "Północny skraj rynku. Wejście z bruku, wieża schodami.",
+      "access": "Nawa z bruku · wieża 72 m schodów · bez windy"
     },
     "walls": {
       "title": "Mury i Gruba baszta",
@@ -480,7 +505,7 @@
       "body": "Gruba baszta jest największym ogniwem. Z ganku widać, czemu rynek zmieścił się wewnątrz, a przedmieście zostało za murem.",
       "mins": "30 min okrążenie",
       "how": "Odcinek wschodni i południowy są najczytelniejsze. Wejście przy basztach, teren łagodny.",
-      "access": "Sezonowo · sprawdź TIK"
+      "access": "Sezonowo · teren łagodny · blanki schodami · sprawdź TIK"
     },
     "synagogue": {
       "title": "Synagoga",
@@ -511,7 +536,8 @@
       "body": "Osiem źródeł mineralnych, kolumnada i najstarszy skansen na Słowacji. Tu przychodzono milczeć, gdy rynek skończył mówić.",
       "mins": "90 min w parku",
       "how": "Autobusy 1, 2 i 5 ze Slovenskej na Bardejovské Kúpele, parkovisko. Ok. 15 min.",
-      "year": "źródła"
+      "year": "źródła",
+      "access": "Kolumnada równa · park łagodne wzniesienie"
     },
     "weavers": {
       "title": "Tkacze",
