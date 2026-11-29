@@ -1,10 +1,11 @@
 /* Bardejov — dusk voices: pre-recorded MP3 when present, else Web Speech. */
 
 import { prepareSpeech, speechPitch, speechRate } from './say';
+import type { DomQuery, DomQueryAll, IterKey, LangId, LocalePack, VoiceKey } from './types';
 
 const TTS_SKIP =
   /zarvox|whisper|bells|cellos|boing|bad news|good news|deranged|trinoids|organ|wobble|jester|princess|junior|albert|bahh|bubbles|superstar|kathy|fred|compact|novelty|pipe organ|reed|silence/i;
-const TTS_PREF = {
+const TTS_PREF: Record<LangId, string[]> = {
   sk: ['laura', 'zuzana', 'google slovenčina', 'google slovensky', 'viktoria'],
   cs: ['iveta', 'zuzana', 'vlasta', 'google čeština'],
   en: ['daniel', 'serena', 'sonia', 'martha', 'google uk english', 'samantha', 'kate'],
@@ -13,7 +14,26 @@ const TTS_PREF = {
   uk: ['lesya', 'lesja', 'polina', 'google українська', 'google ukrainian'],
 };
 
-const ITER_VOICE = { '2h': 'iter2h', half: 'iterHalf', full: 'iterFull' };
+const ITER_VOICE: Record<IterKey, VoiceKey> = {
+  '2h': 'iter2h',
+  half: 'iterHalf',
+  full: 'iterFull',
+};
+
+type SpeechDeps = {
+  $: DomQuery;
+  $$: DomQueryAll;
+  duckDusk: (on: boolean) => void;
+  getLang: () => LangId;
+  locale: () => string;
+  pack: () => LocalePack;
+  fallbackPack: () => LocalePack;
+  ui: (key: string) => string;
+  goToId: (id: string) => void;
+  isTouring: () => boolean;
+  endTour: () => void;
+  getIterKey: () => IterKey;
+};
 
 export function createSpeech({
   $,
@@ -28,15 +48,15 @@ export function createSpeech({
   isTouring,
   endTour,
   getIterKey,
-}) {
-  let ttsUtter = null;
-  let ttsVoice = null;
+}: SpeechDeps) {
+  let ttsUtter: SpeechSynthesisUtterance | null = null;
+  let ttsVoice: SpeechSynthesisVoice | null = null;
   let ttsVoiceLang = '';
   let ttsKey = '';
   let ttsKeep: ReturnType<typeof setInterval> | 0 = 0;
   let speakGen = 0;
   let pendingKey = '';
-  let audioEl = null;
+  let audioEl: HTMLAudioElement | null = null;
   const audioKnown = new Map();
 
   function clearTtsKeep() {
@@ -81,7 +101,7 @@ export function createSpeech({
       });
     }
   }
-  function scoreVoice(v, loc, prefix, prefs) {
+  function scoreVoice(v: SpeechSynthesisVoice, loc: string, prefix: string, prefs: string[]) {
     const code = (v.lang || '').toLowerCase().replace('_', '-');
     const name = v.name || '';
     const low = name.toLowerCase();
@@ -90,7 +110,7 @@ export function createSpeech({
     if (code === loc) s = 90;
     else if (code.startsWith(`${prefix}-`) || code === prefix) s = 55;
     else return -1;
-    if (prefs.some((p) => low.includes(p))) s += 42;
+    if (prefs.some((p: string) => low.includes(p))) s += 42;
     if (/neural|natural|premium|enhanced|online \(natural\)|siri/i.test(low)) s += 32;
     else if (/google|microsoft|apple/i.test(low)) s += 20;
     if (v.localService) s += 10;
@@ -104,7 +124,7 @@ export function createSpeech({
     if (ttsVoice && ttsVoiceLang === loc) return ttsVoice;
     const prefix = loc.slice(0, 2);
     const prefs = TTS_PREF[getLang()] || [];
-    let best = null;
+    let best: SpeechSynthesisVoice | null = null;
     let bestScore = -1;
     synth.getVoices().forEach((v) => {
       const s = scoreVoice(v, loc, prefix, prefs);
@@ -117,18 +137,19 @@ export function createSpeech({
     ttsVoiceLang = loc;
     return best;
   }
-  function audioUrl(key) {
+  function audioUrl(key: string) {
     return `${import.meta.env.BASE_URL}audio/${getLang()}-${key}.mp3`;
   }
-  async function playAudio(key) {
+  async function playAudio(key: string) {
     const cacheKey = `${getLang()}:${key}`;
     if (audioKnown.get(cacheKey) === false) return false;
     const url = audioUrl(key);
     if (audioKnown.get(cacheKey) !== true) {
       try {
-        const ctrl = typeof AbortSignal !== 'undefined' && AbortSignal.timeout
-          ? AbortSignal.timeout(500)
-          : undefined;
+        const ctrl =
+          typeof AbortSignal !== 'undefined' && AbortSignal.timeout
+            ? AbortSignal.timeout(500)
+            : undefined;
         const res = await fetch(url, { method: 'HEAD', cache: 'force-cache', signal: ctrl });
         const type = (res.headers.get('content-type') || '').toLowerCase();
         // Vite SPA fallback serves index.html as 200 for missing files — reject non-audio.
@@ -186,7 +207,7 @@ export function createSpeech({
       window.setTimeout(fail, 1200);
     });
   }
-  function speakSynth(text, key) {
+  function speakSynth(text: string, key: string) {
     if (!window.speechSynthesis) return;
     const lang = getLang();
     const line = prepareSpeech(text, lang);
@@ -247,7 +268,7 @@ export function createSpeech({
       syncSpeakButtons();
     }
   }
-  async function speakLine(text, key) {
+  async function speakLine(text: string, key: string) {
     const gen = ++speakGen;
     if (key) {
       const played = await playAudio(key);
@@ -259,7 +280,7 @@ export function createSpeech({
   }
   function syncSpeakButtons() {
     const onKey = ttsKey;
-    $$('.nav-speak').forEach((b) => {
+    $$('.nav-speak').forEach((b: Element) => {
       const on = !!(onKey && onKey === b.getAttribute('data-speak'));
       b.classList.toggle('is-on', on);
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
@@ -275,7 +296,7 @@ export function createSpeech({
     labelSpeakButtons();
   }
   function labelSpeakButtons() {
-    $$('.nav-speak').forEach((b) => {
+    $$('.nav-speak').forEach((b: Element) => {
       const on = b.classList.contains('is-on');
       const name = b.previousElementSibling?.querySelector('[data-i18n]')?.textContent || '';
       const verb = ui(on ? 'navStop' : 'navPlay');
@@ -291,7 +312,7 @@ export function createSpeech({
     }
     pendingKey = id;
     if (scroll !== false) goToId(id.startsWith('iter') ? 'walk' : id);
-    const text = pack().voice?.[id] || fallbackPack().voice?.[id];
+    const text = pack().voice?.[id] || fallbackPack().voice?.[id] || '';
     await speakLine(text, id);
     if (pendingKey === id) pendingKey = '';
   }
@@ -305,7 +326,7 @@ export function createSpeech({
     }
     pendingKey = key;
     goToId('walk');
-    const text = pack().voice?.[key] || fallbackPack().voice?.[key] || pack().voice?.walk;
+    const text = pack().voice?.[key] || fallbackPack().voice?.[key] || pack().voice?.walk || '';
     await speakLine(text, key);
     if (pendingKey === key) pendingKey = '';
   }

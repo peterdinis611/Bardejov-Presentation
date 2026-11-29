@@ -21,6 +21,8 @@ test('pathway cards load photos from /assets, not /assets/assets', async ({ page
     const jpg = await page.request.get(`${stem}.jpg`);
     expect(jpg.ok(), `${stem}.jpg`).toBeTruthy();
   }
-  const width = await page.locator('.pre-bg').evaluate((img) => img.naturalWidth);
+  const width = await page
+    .locator('.pre-bg')
+    .evaluate((img) => (img as HTMLImageElement).naturalWidth);
   expect(width).toBeGreaterThan(0);
 });

@@ -1,12 +1,15 @@
 import { loadCyrillicFonts } from './fonts';
 import './styles.css';
 import { hasLocale, I18N, LANGS, loadLocale } from './lang';
+import type { LangId } from './types';
 
 /* Bardejov — error gates. Grain, LINGVA, no Three.js. */
 (() => {
-  const $ = (s: string, r?: ParentNode | Document | null): any => (r || document).querySelector(s);
-  const $$ = (s: string, r?: ParentNode | Document | null): any[] => [].slice.call((r || document).querySelectorAll(s));
-  let lang = 'sk';
+  const $ = (s: string, r?: ParentNode | Document | null): HTMLElement | null =>
+    (r || document).querySelector(s) as HTMLElement | null;
+  const $$ = (s: string, r?: ParentNode | Document | null): HTMLElement[] =>
+    [].slice.call((r || document).querySelectorAll(s)) as HTMLElement[];
+  let lang: LangId = 'sk';
 
   function pack() {
     return I18N?.[lang] || {};
@@ -14,17 +17,17 @@ import { hasLocale, I18N, LANGS, loadLocale } from './lang';
   function fallbackPack() {
     return I18N?.sk || {};
   }
-  function ui(key) {
+  function ui(key: string) {
     const a = pack().ui || {};
     const b = fallbackPack().ui || {};
     return a[key] != null ? a[key] : b[key] || '';
   }
-  function detectLang() {
+  function detectLang(): LangId {
     const q = new URLSearchParams(location.search).get('lang');
-    if (q && hasLocale(q)) return q;
+    if (q && hasLocale(q)) return q as LangId;
     try {
       const saved = localStorage.getItem('bv-lang');
-      if (saved && hasLocale(saved)) return saved;
+      if (saved && hasLocale(saved)) return saved as LangId;
     } catch {}
     const n = (navigator.language || 'sk').toLowerCase();
     if (n.startsWith('cs')) return 'cs';
@@ -36,7 +39,9 @@ import { hasLocale, I18N, LANGS, loadLocale } from './lang';
   }
   function applyI18n() {
     $$('[data-i18n]').forEach((el) => {
-      const v = ui(el.getAttribute('data-i18n'));
+      const i18nKey = el.getAttribute('data-i18n');
+      if (!i18nKey) return;
+      const v = ui(i18nKey);
       if (!v) return;
       const attr = el.getAttribute('data-i18n-attr');
       if (attr) el.setAttribute(attr, v);
@@ -56,10 +61,12 @@ import { hasLocale, I18N, LANGS, loadLocale } from './lang';
     document.documentElement.lang = spec?.html || lang;
     const now = $('#lingua-now');
     if (now) now.textContent = spec?.label || (lang || 'sk').toUpperCase();
-    const flag = $('#lingua-flag');
+    const flag = $('#lingua-flag') as HTMLImageElement | null;
     if (flag) {
       flag.className = 'flag';
-      const fromList = document.querySelector(`#lingua-list [data-lang="${lang}"] img.flag`) as HTMLImageElement | null;
+      const fromList = document.querySelector(
+        `#lingua-list [data-lang="${lang}"] img.flag`
+      ) as HTMLImageElement | null;
       if (fromList?.src) flag.src = fromList.src;
     }
     $$('#lingua-list [data-lang]').forEach((el) => {
@@ -75,17 +82,17 @@ import { hasLocale, I18N, LANGS, loadLocale } from './lang';
     const burger = $('.nav-burger');
     if (burger) burger.setAttribute('aria-label', ui('menu'));
   }
-  async function setLang(id) {
+  async function setLang(id: string) {
     if (!hasLocale(id)) return;
     await loadLocale(id);
     if (id === 'uk') loadCyrillicFonts();
-    lang = id;
+    lang = id as LangId;
     try {
       localStorage.setItem('bv-lang', id);
     } catch {}
     applyI18n();
   }
-  function setLinguaOpen(open) {
+  function setLinguaOpen(open: boolean) {
     const box = $('#lingua');
     const btn = $('#lingua-btn');
     if (!box || !btn) return;
@@ -108,11 +115,11 @@ import { hasLocale, I18N, LANGS, loadLocale } from './lang';
     const box = $('#lingua');
     const btn = $('#lingua-btn');
     if (!box || !btn) return;
-    btn.addEventListener('click', (e) => {
+    btn.addEventListener('click', (e: MouseEvent) => {
       e.stopPropagation();
       setLinguaOpen(!box.classList.contains('open'));
     });
-    btn.addEventListener('keydown', (e) => {
+    btn.addEventListener('keydown', (e: KeyboardEvent) => {
       if (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
         setLinguaOpen(true);
@@ -120,11 +127,13 @@ import { hasLocale, I18N, LANGS, loadLocale } from './lang';
     });
     $$('#lingua-list [data-lang]').forEach((el) => {
       el.addEventListener('click', () => {
-        setLang(el.getAttribute('data-lang'));
+        const lid = el.getAttribute('data-lang');
+        if (!lid) return;
+        setLang(lid);
         setLinguaOpen(false);
         btn.focus();
       });
-      el.addEventListener('keydown', (e) => {
+      el.addEventListener('keydown', (e: KeyboardEvent) => {
         const opts = $$('#lingua-list [data-lang]');
         const i = opts.indexOf(el);
         if (e.key === 'ArrowDown') {
@@ -148,10 +157,10 @@ import { hasLocale, I18N, LANGS, loadLocale } from './lang';
         }
       });
     });
-    document.addEventListener('click', (e) => {
-      if (!box.contains(e.target)) setLinguaOpen(false);
+    document.addEventListener('click', (e: MouseEvent) => {
+      if (e.target instanceof Node && !box.contains(e.target)) setLinguaOpen(false);
     });
-    document.addEventListener('keydown', (e) => {
+    document.addEventListener('keydown', (e: KeyboardEvent) => {
       if (e.key === 'Escape' && box.classList.contains('open')) {
         setLinguaOpen(false);
         btn.focus();

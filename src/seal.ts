@@ -1,6 +1,14 @@
 /* Collect Latin seals as the visitor crosses chapters — one dusk path, stamped. */
 
-export const SEAL_ORDER = ['forum', 'moenia', 'memoria', 'suburbium', 'iter', 'aquae', 'vesper'] as const;
+export const SEAL_ORDER = [
+  'forum',
+  'moenia',
+  'memoria',
+  'suburbium',
+  'iter',
+  'aquae',
+  'vesper',
+] as const;
 export type SealId = (typeof SEAL_ORDER)[number];
 
 const STORE = 'bv-seals';
@@ -89,10 +97,12 @@ export function createSeals({
     mapEl.hidden = !show;
     root.classList.toggle('has-map', show);
     if (!show) return;
-    const d = path.map((id, i) => {
-      const [x, y] = MAP_XY[id];
-      return `${i ? 'L' : 'M'}${x} ${y}`;
-    }).join(' ');
+    const d = path
+      .map((id, i) => {
+        const [x, y] = MAP_XY[id];
+        return `${i ? 'L' : 'M'}${x} ${y}`;
+      })
+      .join(' ');
     mapLine.setAttribute('d', d);
     mapPath.innerHTML = path
       .map((id) => {
@@ -163,7 +173,9 @@ export function createSeals({
   }
 
   function shareText() {
-    const seals = activePath().map((id) => LAT[id]).join(' · ');
+    const seals = activePath()
+      .map((id) => LAT[id])
+      .join(' · ');
     if (owned.size >= 4) return fmt(ui('sealMapShare'), { seals });
     return fmt(ui('sealShareText'), { seals });
   }

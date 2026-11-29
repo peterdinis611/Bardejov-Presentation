@@ -18,9 +18,6 @@ interface Window {
   __ttsStats?: { speak: number; cancel: number; pause: number; resume: number };
   __ttsFinish?: () => void;
   __ttsReadyVoices?: () => void;
-  requestIdleCallback?: (
-    callback: IdleRequestCallback,
-    options?: IdleRequestOptions
-  ) => number;
+  requestIdleCallback?: (callback: IdleRequestCallback, options?: IdleRequestOptions) => number;
   cancelIdleCallback?: (handle: number) => void;
 }

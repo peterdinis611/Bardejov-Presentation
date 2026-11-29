@@ -11,23 +11,53 @@ import { siteUrl } from './site';
 import { createSpeech } from './speech';
 import { wireThen } from './then';
 import { createWalk, ITERS } from './walk';
+import type { TownApi } from './town';
+import type { CatmullRomCurve3, PerspectiveCamera, Scene, Vector3, WebGLRenderer } from 'three';
+import type {
+  AssetStub,
+  CamPose,
+  CatalogId,
+  CatalogView,
+  DomQuery,
+  DomQueryAll,
+  IterKey,
+  IterRouteData,
+  LangId,
+  LangSpec,
+  LocalePack,
+  MetaPack,
+  ScrollStripState,
+  ThreeModule,
+  TourCamStep,
+  TourStepView,
+  WxSnap,
+  Zone,
+} from './types';
+
+type CreateTownFn = typeof import('./town')['createTown'];
+type HereApi = ReturnType<typeof wireHere>;
+type SealsApi = ReturnType<typeof createSeals>;
+type PackApi = ReturnType<typeof createOfflinePack>;
+type HotAnchor = { place: string; v: Vector3; el: HTMLElement };
 
 /* Bardejov — dusk walk through a live UNESCO square */
 (() => {
-  let THREE = null;
+  let THREE: ThreeModule | null = null;
   const REDUCE = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const MOBILE = window.matchMedia('(max-width: 1080px), (pointer: coarse)').matches;
-  const $ = (s: string, r?: ParentNode | Document | null): any => (r || document).querySelector(s);
-  const $$ = (s: string, r?: ParentNode | Document | null): any[] => [].slice.call((r || document).querySelectorAll(s));
-  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-  const lerp = (a, b, t) => a + (b - a) * t;
-  const asset = (path) => `${import.meta.env.BASE_URL}${path}`;
+  const $ = ((s: string, r?: ParentNode | Document | null) =>
+    (r || document).querySelector(s) as HTMLElement | null) as DomQuery;
+  const $$ = ((s: string, r?: ParentNode | Document | null) =>
+    [...(r || document).querySelectorAll(s)] as HTMLElement[]) as DomQueryAll;
+  const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
+  const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+  const asset = (path: string) => `${import.meta.env.BASE_URL}${path}`;
 
   const root = document.documentElement;
-  const nav = $('#nav');
-  const preEl = $('#pre');
-  const preFill = $('#pre-fill');
-  const prePct = $('#pre-pct');
+  const nav = $('#nav')!;
+  const preEl = $('#pre')!;
+  const preFill = $('#pre-fill')!;
+  const prePct = $('#pre-pct')!;
   const preHint = $('#pre-hint');
   const PLACES = {
     square: { lat: 'FORUM', year: '1376', photo: asset('assets/square.jpg') },
@@ -71,20 +101,20 @@ import { createWalk, ITERS } from './walk';
     '18c': { lat: 'SUBURBIUM', year: 'XVIII', photo: asset('assets/synagogue.jpg') },
     2000: { lat: 'UNESCO', year: '2000', photo: asset('assets/square-wide.jpg') },
   };
-  const TOUR_PATH = [
+  const TOUR_PATH: TourCamStep[] = [
     { at: 0, p: [0.2, 3.5, 8.8], t: [0, 4.2, -8], fov: 38, lat: 'FORUM' },
     { at: 7, p: [-4.8, 2.3, 4.6], t: [0.1, 2.6, -1.1], fov: 44, lat: 'CURIA' },
     { at: 15, p: [1.4, 5.2, 2.4], t: [0, 7.4, -12], fov: 36, lat: 'BASILICA' },
     { at: 23, p: [8.8, 3.8, -1.2], t: [-2, 2.8, -8], fov: 42, lat: 'MOENIA' },
     { at: 32, p: [0.15, 3.55, 8.6], t: [0, 4.4, -9], fov: 38, lat: 'CIVITAS' },
   ];
-  let lang = 'sk';
-  let iterKey = '2h';
-  let sheetId = null;
-  let wxSnap = null;
-  let hereApi = null;
-  let sealsApi = null;
-  let packApi = null;
+  let lang: LangId = 'sk';
+  let iterKey: IterKey = '2h';
+  let sheetId: CatalogId | null = null;
+  let wxSnap: WxSnap = null;
+  let hereApi: HereApi | null = null;
+  let sealsApi: SealsApi | null = null;
+  let packApi: PackApi | null = null;
   const spokeZones = (() => {
     try {
       return new Set(JSON.parse(sessionStorage.getItem('bv-spoke') || '[]'));
@@ -93,7 +123,7 @@ import { createWalk, ITERS } from './walk';
     }
   })();
   const TOUR_LEN = 32000;
-  const cursor = $('#cursor');
+  const cursor = $('#cursor')!;
 
   function vpW() {
     return Math.max(1, Math.round(window.visualViewport?.width || window.innerWidth));
@@ -106,7 +136,7 @@ import { createWalk, ITERS } from './walk';
   }
 
   let load = 0;
-  function setLoad(n) {
+  function setLoad(n: number) {
     load = Math.max(load, Math.min(100, n | 0));
     preFill.style.right = `${100 - load}%`;
     prePct.textContent = String(load);
@@ -123,10 +153,13 @@ import { createWalk, ITERS } from './walk';
   }
 
   /* -------------------------------------------------------------- Three.js */
-  const canvas = $('#gl');
-  let renderer, scene, camera, curveP;
+  const canvas = $('#gl') as HTMLCanvasElement | null;
+  let renderer: WebGLRenderer | null = null;
+  let scene: Scene | null = null;
+  let camera: PerspectiveCamera | null = null;
+  let curveP: CatmullRomCurve3 | null = null;
   const RIG = { prog: 0, smooth: 0, mx: 0, my: 0, tmx: 0, tmy: 0, intro: 0 };
-  const GWALL = {
+  const GWALL: ScrollStripState = {
     x: 0,
     user: 0,
     primed: false,
@@ -137,9 +170,22 @@ import { createWalk, ITERS } from './walk';
     sways: null,
     gust: null,
     aim: null,
+    hot: 0,
   };
-  const ROOD = { x: 0, user: 0, primed: false, root: null, track: null, moved: 0, drift: false };
-  const CAM = [
+  const ROOD: ScrollStripState = {
+    x: 0,
+    user: 0,
+    primed: false,
+    root: null,
+    track: null,
+    moved: 0,
+    drift: false,
+    sways: null,
+    gust: null,
+    aim: null,
+    hot: 0,
+  };
+  const CAM: CamPose[] = [
     { p: [0.15, 3.55, 8.6], t: [0.0, 4.4, -9.0], fov: 38 },
     { p: [-3.8, 2.25, 5.2], t: [0.6, 3.2, -3.4], fov: 46 },
     { p: [6.8, 3.05, 1.6], t: [-1.4, 3.0, -8.2], fov: 42 },
@@ -160,10 +206,11 @@ import { createWalk, ITERS } from './walk';
     { place: 'basilica', p: [0, 9.6, -8.5] },
     { place: 'walls', p: [-10.2, 2.6, 6.4] },
   ];
-  let hotVecs = [];
-  let _look, _hp;
+  let hotVecs: HotAnchor[] = [];
+  let _look: Vector3 | null = null;
+  let _hp: Vector3 | null = null;
 
-  function pack() {
+  function pack(): LocalePack {
     const all = I18N || {};
     return (
       all[lang] ||
@@ -180,10 +227,10 @@ import { createWalk, ITERS } from './walk';
       }
     );
   }
-  function fallbackPack() {
+  function fallbackPack(): LocalePack {
     return I18N?.sk || pack();
   }
-  function ui(key) {
+  function ui(key: string): string {
     const a = pack().ui || {};
     const b = fallbackPack().ui || {};
     return a[key] != null ? a[key] : b[key] || '';
@@ -198,25 +245,35 @@ import { createWalk, ITERS } from './walk';
     const found = list.find((l) => l.id === lang);
     return found?.locale || 'sk-SK';
   }
-  function catalog(id) {
-    const base = PLACES[id] || GUILDS[id] || ALTARS[id] || ERAS[id];
+  function catalog(id: CatalogId): CatalogView | null {
+    const stubs = [PLACES, GUILDS, ALTARS, ERAS] as const;
+    let base: AssetStub | undefined;
+    for (const table of stubs) {
+      if (Object.prototype.hasOwnProperty.call(table, id)) {
+        base = (table as Record<string, AssetStub>)[id];
+        break;
+      }
+    }
     if (!base) return null;
     const extra = pack().cat?.[id] || fallbackPack().cat?.[id] || {};
-    return Object.assign({}, base, extra);
+    return Object.assign({}, base, extra) as CatalogView;
   }
-  function tourStep(i) {
-    const base = TOUR_PATH[i] || {};
-    const extra = pack().tour?.[i] || fallbackPack().tour?.[i] || {};
-    return Object.assign({}, base, extra);
+  function tourStep(i: number): TourStepView {
+    const base = TOUR_PATH[i] ?? TOUR_PATH[0];
+    const extra = pack().tour?.[i] ?? fallbackPack().tour?.[i] ?? {};
+    return { ...base, ...extra } as TourStepView;
   }
-  function iterData(key) {
+  function iterData(key: IterKey): IterRouteData {
     const base = ITERS[key] || ITERS['2h'];
     const rows = pack().iters?.[key] || fallbackPack().iters?.[key] || [];
-    return Object.assign({}, base, {
-      stops: rows.map((s, i) => [s[0], s[1], base.ids[i]]),
-    });
+    const stops: IterRouteData['stops'] = rows.map((s, idx) => [
+      s[0] ?? '',
+      s[1] ?? '',
+      base.ids[idx] ?? '',
+    ]);
+    return { ...base, stops };
   }
-  function easeInOut(t) {
+  function easeInOut(t: number) {
     return t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
   }
 
@@ -261,11 +318,11 @@ import { createWalk, ITERS } from './walk';
     ui,
     getLang: () => lang,
     getIterKey: () => iterKey,
-    setIterKey: (k) => {
+    setIterKey: (k: IterKey) => {
       iterKey = k;
     },
     getWxSnap: () => wxSnap,
-    setWxSnap: (v) => {
+    setWxSnap: (v: WxSnap) => {
       wxSnap = v;
       if (v?.code != null) townApi?.setWeather?.(v.code);
     },
@@ -277,17 +334,18 @@ import { createWalk, ITERS } from './walk';
     const d = catalog(id);
     if (!d) return;
     sheetId = id;
-    const sheet = $('#sheet');
-    const img = $('#sheet-img');
+    const sheet = $('#sheet')!;
+    const img = $('#sheet-img') as HTMLImageElement | null;
+    if (!img) return;
     img.src = d.photo || asset('assets/square.jpg');
     img.alt = d.title;
-    $('#sheet-lat').textContent = d.lat || '';
-    $('#sheet-yr').textContent = d.year || '';
-    $('#sheet-title').textContent = d.title;
-    $('#sheet-lead').textContent = d.lead || '';
-    $('#sheet-copy').textContent = d.body || '';
-    $('#sheet-mins').textContent = d.mins || '';
-    $('#sheet-how').textContent = d.how || '';
+    $('#sheet-lat')!.textContent = d.lat || '';
+    $('#sheet-yr')!.textContent = d.year || '';
+    $('#sheet-title')!.textContent = d.title;
+    $('#sheet-lead')!.textContent = d.lead || '';
+    $('#sheet-copy')!.textContent = d.body || '';
+    $('#sheet-mins')!.textContent = d.mins || '';
+    $('#sheet-how')!.textContent = d.how || '';
     const access = $('#sheet-access');
     if (access) {
       const note = d.access || '';
@@ -330,19 +388,19 @@ import { createWalk, ITERS } from './walk';
     touring = true;
     tourT0 = performance.now();
     lastCaption = '';
-    $('#tour').hidden = false;
+    $('#tour')!.hidden = false;
     document.documentElement.classList.add('is-tour');
   }
   function endTour() {
     touring = false;
-    $('#tour').hidden = true;
+    $('#tour')!.hidden = true;
     document.documentElement.classList.remove('is-tour');
     const fill = $('#tour-fill');
     if (fill) fill.style.width = '0%';
     stopSpeech();
   }
-  function tickTour(now) {
-    if (!touring || !camera) return false;
+  function tickTour(now: number) {
+    if (!touring || !camera || !THREE) return false;
     if (!_look) _look = new THREE.Vector3();
     const elapsed = now - tourT0;
     const u = clamp(elapsed / TOUR_LEN, 0, 1);
@@ -367,9 +425,9 @@ import { createWalk, ITERS } from './walk';
     camera.updateProjectionMatrix();
     if (a.title !== lastCaption) {
       lastCaption = a.title;
-      $('#tour-lat').textContent = a.lat;
-      $('#tour-title').textContent = a.title;
-      $('#tour-k').textContent = a.k;
+      $('#tour-lat')!.textContent = a.lat;
+      $('#tour-title')!.textContent = a.title ?? '';
+      $('#tour-k')!.textContent = a.k ?? '';
       speakLine(`${a.title}. ${a.k || ''}`, 'tour');
     }
     if (u >= 1) endTour();
@@ -377,12 +435,16 @@ import { createWalk, ITERS } from './walk';
   }
 
   function initHots() {
-    if (!THREE) return;
-    hotVecs = HOT_DEF.map((h) => ({
-      place: h.place,
-      v: new THREE.Vector3(h.p[0], h.p[1], h.p[2]),
-      el: $(`.hot[data-place="${h.place}"]`),
-    })).filter((h) => h.el);
+    const three = THREE;
+    if (!three) return;
+    hotVecs = HOT_DEF.map((h) => {
+      const el = $(`.hot[data-place="${h.place}"]`) as HTMLElement | null;
+      return {
+        place: h.place,
+        v: new three.Vector3(h.p[0], h.p[1], h.p[2]),
+        el,
+      };
+    }).filter((h): h is HotAnchor => !!h.el);
   }
   function coverHots() {
     return ['#then', '.plots-head', '#plots'].some((sel) => {
@@ -394,8 +456,10 @@ import { createWalk, ITERS } from './walk';
   }
   function updateHots() {
     const wrap = $('#hots');
-    if (!wrap || !camera || !hotVecs.length) return;
-    if (!_hp) _hp = new THREE.Vector3();
+    const cam = camera;
+    if (!wrap || !cam || !THREE || !hotVecs.length) return;
+    const hp = _hp ?? new THREE.Vector3();
+    _hp = hp;
     const show =
       !touring &&
       !sheetOpen &&
@@ -404,11 +468,11 @@ import { createWalk, ITERS } from './walk';
       !document.body.classList.contains('no-webgl');
     wrap.classList.toggle('show', show);
     hotVecs.forEach((h) => {
-      _hp.copy(h.v).project(camera);
-      const x = (_hp.x * 0.5 + 0.5) * vpW();
-      const y = (-_hp.y * 0.5 + 0.5) * vpH();
+      hp.copy(h.v).project(cam);
+      const x = (hp.x * 0.5 + 0.5) * vpW();
+      const y = (-hp.y * 0.5 + 0.5) * vpH();
       const vis =
-        show && _hp.z > -1 && _hp.z < 1 && x > 48 && x < vpW() - 48 && y > 90 && y < vpH() - 90;
+        show && hp.z > -1 && hp.z < 1 && x > 48 && x < vpW() - 48 && y > 90 && y < vpH() - 90;
       h.el.style.left = `${x}px`;
       h.el.style.top = `${y}px`;
       h.el.style.opacity = vis ? '1' : '0';
@@ -416,7 +480,7 @@ import { createWalk, ITERS } from './walk';
     });
   }
 
-  function enterZone(zone) {
+  function enterZone(zone: Zone) {
     if (!zone?.id) return;
     if (zone.id === 'forum') {
       try {
@@ -428,7 +492,7 @@ import { createWalk, ITERS } from './walk';
         playThreshold().catch(() => {});
       }
     }
-    const chapter = ZONE_CHAPTER[zone.id];
+    const chapter = ZONE_CHAPTER[zone.id as keyof typeof ZONE_CHAPTER];
     if (chapter) sealsApi?.stampSection(chapter);
     markHereStop?.(zone.id);
     if (!chapter || spokeZones.has(zone.id)) return;
@@ -439,7 +503,7 @@ import { createWalk, ITERS } from './walk';
     speakChapter(chapter, false);
   }
 
-  function navIndex(sec) {
+  function navIndex(sec: number) {
     const id = SECS[sec]?.id;
     if (id === 'gate') return 0;
     if (id === 'pathways') return 1;
@@ -450,9 +514,9 @@ import { createWalk, ITERS } from './walk';
     return -1;
   }
 
-  let glPending = null;
-  let townApi = null;
-  let createTown = null;
+  let glPending: Promise<void> | null = null;
+  let townApi: TownApi | null = null;
+  let createTown: CreateTownFn | null = null;
   async function ensureGL() {
     if (renderer || document.body.classList.contains('no-webgl')) return;
     if (!glPending) {
@@ -470,7 +534,7 @@ import { createWalk, ITERS } from './walk';
   }
 
   function initGL() {
-    if (!THREE || !createTown) throw new Error('three missing');
+    if (!THREE || !createTown || !canvas) throw new Error('three missing');
     townApi = createTown({
       THREE,
       canvas,
@@ -502,13 +566,13 @@ import { createWalk, ITERS } from './walk';
     let downY = 0;
     canvas.addEventListener(
       'pointerdown',
-      (e) => {
+      (e: PointerEvent) => {
         downX = e.clientX;
         downY = e.clientY;
       },
       { passive: true }
     );
-    canvas.addEventListener('pointerup', (e) => {
+    canvas.addEventListener('pointerup', (e: PointerEvent) => {
       if (Math.hypot(e.clientX - downX, e.clientY - downY) > 10) return;
       if (touring || sheetOpen) return;
       const place = townApi?.pickAt?.(e.clientX, e.clientY);
@@ -516,13 +580,13 @@ import { createWalk, ITERS } from './walk';
     });
   }
 
-  function applyCam(u) {
+  function applyCam(u: number) {
     townApi?.applyCam(u);
   }
 
   /* -------------------------------------------------------------- page */
   const SECS = $$('[data-cam]');
-  let anchors = [],
+  let anchors: number[] = [],
     maxScroll = 1,
     activeSec = -1,
     lastY = 0;
@@ -537,7 +601,7 @@ import { createWalk, ITERS } from './walk';
     });
     for (let i = 1; i < anchors.length; i++) anchors[i] = Math.max(anchors[i], anchors[i - 1] + 1);
   }
-  function progressFor(y) {
+  function progressFor(y: number) {
     if (y <= anchors[0]) return 0;
     for (let i = 0; i < anchors.length - 1; i++)
       if (y <= anchors[i + 1]) return i + (y - anchors[i]) / (anchors[i + 1] - anchors[i]);
@@ -554,11 +618,11 @@ import { createWalk, ITERS } from './walk';
       el.textContent = phrase;
     });
   }
-  function setHead(sel, attr, val) {
+  function setHead(sel: string, attr: string, val: string | undefined) {
     const el = document.querySelector(sel);
     if (el && val) el.setAttribute(attr, val);
   }
-  function applySeo(metaPack, spec) {
+  function applySeo(metaPack: MetaPack, spec: LangSpec | undefined) {
     const SITE = siteUrl();
     const pageUrl = langUrl(SITE, lang);
     const cover = `${SITE}assets/square.jpg`;
@@ -566,7 +630,7 @@ import { createWalk, ITERS } from './walk';
     setHead('meta[name="description"]', 'content', metaPack.description);
     setHead('meta[name="keywords"]', 'content', metaPack.keywords);
     setHead('meta[property="og:site_name"]', 'content', metaPack.siteName);
-    setHead('meta[property="og:locale"]', 'content', OG_LOCALE[lang] || 'sk_SK');
+    setHead('meta[property="og:locale"]', 'content', OG_LOCALE[lang as LangId] || 'sk_SK');
     setHead('meta[property="og:title"]', 'content', metaPack.title);
     setHead('meta[property="og:description"]', 'content', metaPack.description);
     setHead('meta[property="og:url"]', 'content', pageUrl);
@@ -585,7 +649,7 @@ import { createWalk, ITERS } from './walk';
       const hl = el.getAttribute('hreflang');
       el.setAttribute(
         'href',
-        hl === 'x-default' || hl === 'sk' ? langUrl(SITE, 'sk') : langUrl(SITE, hl)
+        hl === 'x-default' || hl === 'sk' ? langUrl(SITE, 'sk') : langUrl(SITE, hl as LangId)
       );
     });
     const ld = document.getElementById('ld-json');
@@ -595,7 +659,9 @@ import { createWalk, ITERS } from './walk';
     const shown = $$('.rv-in');
     resetWordReveal();
     $$('[data-i18n]').forEach((el) => {
-      const v = ui(el.getAttribute('data-i18n'));
+      const key = el.getAttribute('data-i18n');
+      if (!key) return;
+      const v = ui(key);
       if (!v) return;
       const attr = el.getAttribute('data-i18n-attr');
       if (attr) el.setAttribute(attr, v);
@@ -608,10 +674,10 @@ import { createWalk, ITERS } from './walk';
     const now = $('#lingua-now');
     if (now) now.textContent = spec?.label || (lang || 'sk').toUpperCase();
     const flag = $('#lingua-flag');
-    if (flag) {
+    if (flag instanceof HTMLImageElement) {
       flag.className = 'flag';
-      const fromList = document.querySelector(`#lingua-list [data-lang="${lang}"] img.flag`) as HTMLImageElement | null;
-      if (fromList?.src) flag.src = fromList.src;
+      const fromList = document.querySelector(`#lingua-list [data-lang="${lang}"] img.flag`);
+      if (fromList instanceof HTMLImageElement && fromList.src) flag.src = fromList.src;
     }
     $$('#lingua-list [data-lang]').forEach((el) => {
       el.setAttribute('aria-selected', el.getAttribute('data-lang') === lang ? 'true' : 'false');
@@ -645,7 +711,7 @@ import { createWalk, ITERS } from './walk';
     $$('#rail button').forEach((b, i) => {
       b.setAttribute('aria-label', `${ui('chapter')} ${i}`);
     });
-    const guildKeys = {
+    const guildKeys: Record<string, string> = {
       weavers: 'gWeavers',
       potters: 'gPotters',
       tailors: 'gTailors',
@@ -657,7 +723,7 @@ import { createWalk, ITERS } from './walk';
       farmers: 'gFarm',
     };
     $$('[data-guild]').forEach((el) => {
-      const k = guildKeys[el.getAttribute('data-guild')];
+      const k = guildKeys[el.getAttribute('data-guild') || ''];
       if (k) el.setAttribute('aria-label', `${ui(k)} — ${ui('gldOpen')}`);
     });
     $$('[data-i18n-ext]').forEach((a) => {
@@ -675,14 +741,14 @@ import { createWalk, ITERS } from './walk';
       w.style.transition = 'none';
     });
   }
-  function detectLang() {
+  function detectLang(): LangId {
     const q = new URLSearchParams(location.search).get('lang');
-    if (q && hasLocale(q)) return q;
+    if (q && hasLocale(q)) return q as LangId;
     const pathLang = langFromPathname(location.pathname);
-    if (pathLang && hasLocale(pathLang)) return pathLang;
+    if (pathLang && hasLocale(pathLang)) return pathLang as LangId;
     try {
       const saved = localStorage.getItem('bv-lang');
-      if (saved && hasLocale(saved)) return saved;
+      if (saved && hasLocale(saved)) return saved as LangId;
     } catch {}
     const n = (navigator.language || 'sk').toLowerCase();
     if (n.startsWith('cs')) return 'cs';
@@ -692,7 +758,7 @@ import { createWalk, ITERS } from './walk';
     if (n.startsWith('uk')) return 'uk';
     return 'sk';
   }
-  async function setLang(id) {
+  async function setLang(id: LangId) {
     if (!hasLocale(id)) return;
     await loadLocale(id);
     if (id === 'uk') loadCyrillicFonts();
@@ -708,11 +774,11 @@ import { createWalk, ITERS } from './walk';
     setIter(iterKey);
     syncSpeakButtons();
     if (hereApi) hereApi.refresh();
-    if (sheetOpen && sheetId) openSheet(sheetId, $('#sheet')?.classList.contains('compact'));
+    if (sheetOpen && sheetId) openSheet(sheetId, !!$('#sheet')?.classList.contains('compact'));
     if (touring) lastCaption = '';
     if (resume) speakChapter(resume, false);
   }
-  function setLinguaOpen(open) {
+  function setLinguaOpen(open: boolean) {
     const box = $('#lingua');
     const btn = $('#lingua-btn');
     if (!box || !btn) return;
@@ -735,11 +801,11 @@ import { createWalk, ITERS } from './walk';
     const box = $('#lingua');
     const btn = $('#lingua-btn');
     if (!box || !btn) return;
-    btn.addEventListener('click', (e) => {
+    btn.addEventListener('click', (e: MouseEvent) => {
       e.stopPropagation();
       setLinguaOpen(!box.classList.contains('open'));
     });
-    btn.addEventListener('keydown', (e) => {
+    btn.addEventListener('keydown', (e: KeyboardEvent) => {
       if (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
         setLinguaOpen(true);
@@ -747,11 +813,12 @@ import { createWalk, ITERS } from './walk';
     });
     $$('#lingua-list [data-lang]').forEach((el) => {
       el.addEventListener('click', () => {
-        setLang(el.getAttribute('data-lang'));
+        const lid = el.getAttribute('data-lang');
+        if (lid && hasLocale(lid)) setLang(lid as LangId);
         setLinguaOpen(false);
         btn.focus();
       });
-      el.addEventListener('keydown', (e) => {
+      el.addEventListener('keydown', (e: KeyboardEvent) => {
         const opts = $$('#lingua-list [data-lang]');
         const i = opts.indexOf(el);
         if (e.key === 'ArrowDown') {
@@ -776,9 +843,9 @@ import { createWalk, ITERS } from './walk';
       });
     });
     document.addEventListener('click', (e) => {
-      if (!box.contains(e.target)) setLinguaOpen(false);
+      if (e.target instanceof Node && !box.contains(e.target)) setLinguaOpen(false);
     });
-    document.addEventListener('keydown', (e) => {
+    document.addEventListener('keydown', (e: KeyboardEvent) => {
       if (e.key === 'Escape' && box.classList.contains('open')) {
         setLinguaOpen(false);
         btn.focus();
@@ -799,7 +866,7 @@ import { createWalk, ITERS } from './walk';
         target.classList.add('word-reveal');
         target.setAttribute('aria-label', phrase);
         target.textContent = '';
-        phrase.split(' ').forEach((word, i) => {
+        phrase.split(' ').forEach((word: string, i: number) => {
           if (i) target.appendChild(document.createTextNode(' '));
           const mask = document.createElement('span');
           const inner = document.createElement('span');
@@ -853,13 +920,13 @@ import { createWalk, ITERS } from './walk';
     const sky = $('#fg-sky');
     if (!pairs.length || !sky) return;
     const homes = new WeakMap(pairs.map((p) => [p.stage, p.section]));
-    let active = null;
-    const lift = (stage) => {
+    let active: HTMLElement | null = null;
+    const lift = (stage: HTMLElement) => {
       if (stage.parentNode !== sky) sky.appendChild(stage);
     };
-    const park = (stage) => {
+    const park = (stage: HTMLElement) => {
       const home = homes.get(stage);
-      if (home && stage.parentNode !== home) home.insertBefore(stage, home.firstChild);
+      if (home && stage.parentNode !== home) home.insertBefore(stage, home.firstChild ?? null);
     };
     const io = new IntersectionObserver(
       (es) => {
@@ -886,12 +953,12 @@ import { createWalk, ITERS } from './walk';
       { threshold: [0.28, 0.5] }
     );
     pairs.forEach((p) => {
-      io.observe(p.section);
+      if (p.section) io.observe(p.section);
     });
   }
 
   function wireRail() {
-    const rail = $('#rail');
+    const rail = $('#rail')!;
     SECS.forEach((el, i) => {
       const b = document.createElement('button');
       b.type = 'button';
@@ -916,7 +983,7 @@ import { createWalk, ITERS } from './walk';
     });
   }
 
-  function syncRise(y) {
+  function syncRise(y: number) {
     const rise = $('#rise');
     if (!rise) return;
     const threshold = Math.min(420, vpH() * 0.42);
@@ -924,8 +991,8 @@ import { createWalk, ITERS } from './walk';
   }
 
   function wireNav() {
-    const burger = $('.nav-burger');
-    const links = $('#navlinks');
+    const burger = $('.nav-burger')!;
+    const links = $('#navlinks')!;
     burger.addEventListener('click', () => {
       setLinguaOpen(false);
       const open = nav.classList.toggle('menu-open');
@@ -939,7 +1006,7 @@ import { createWalk, ITERS } from './walk';
       });
     });
     $$('.nav-speak', links).forEach((btn) => {
-      btn.addEventListener('click', (e) => {
+      btn.addEventListener('click', (e: MouseEvent) => {
         e.preventDefault();
         e.stopPropagation();
         closeNav();
@@ -972,7 +1039,7 @@ import { createWalk, ITERS } from './walk';
     }
   }
 
-  function openLesson(art) {
+  function openLesson(art: HTMLElement) {
     if (!art?.classList.contains('les')) return;
     $$('.les').forEach((el) => {
       el.classList.remove('is-open');
@@ -1003,13 +1070,13 @@ import { createWalk, ITERS } from './walk';
     }
     const el = document.getElementById(id);
     if (!el) return false;
-    if (el.classList.contains('les')) openLesson(el);
+    if (el.classList.contains('les')) openLesson(el as HTMLElement);
     el.scrollIntoView({ behavior: instant || REDUCE ? 'auto' : 'smooth', block: 'start' });
     return true;
   }
   function wireAnchors() {
     $$('a[href^="#"]').forEach((a) => {
-      a.addEventListener('click', (e) => {
+      a.addEventListener('click', (e: MouseEvent) => {
         const id = (a.getAttribute('href') || '').replace(/^#/, '');
         if (!id) return;
         if (!goToId(id)) return;
@@ -1089,8 +1156,8 @@ import { createWalk, ITERS } from './walk';
     const step = () => Math.max(220, Math.min(tape.clientWidth * 0.72, 340));
     const syncBtns = () => {
       const max = Math.max(0, tape.scrollWidth - tape.clientWidth - 2);
-      if (prev) prev.disabled = tape.scrollLeft <= 2;
-      if (next) next.disabled = tape.scrollLeft >= max;
+      if (prev instanceof HTMLButtonElement) prev.disabled = tape.scrollLeft <= 2;
+      if (next instanceof HTMLButtonElement) next.disabled = tape.scrollLeft >= max;
     };
     if (prev)
       prev.addEventListener('click', () =>
@@ -1103,7 +1170,7 @@ import { createWalk, ITERS } from './walk';
     tape.addEventListener('scroll', syncBtns, { passive: true });
     tape.addEventListener(
       'wheel',
-      (e) => {
+      (e: WheelEvent) => {
         if (Math.abs(e.deltaY) < 1 && Math.abs(e.deltaX) < 1) return;
         const goingH = Math.abs(e.deltaX) > Math.abs(e.deltaY);
         if (goingH) return;
@@ -1116,7 +1183,7 @@ import { createWalk, ITERS } from './walk';
       x0 = 0,
       sl = 0,
       moved = 0;
-    tape.addEventListener('pointerdown', (e) => {
+    tape.addEventListener('pointerdown', (e: PointerEvent) => {
       if (e.pointerType !== 'mouse' || e.button !== 0) return;
       down = true;
       moved = 0;
@@ -1127,7 +1194,7 @@ import { createWalk, ITERS } from './walk';
         tape.setPointerCapture(e.pointerId);
       } catch {}
     });
-    tape.addEventListener('pointermove', (e) => {
+    tape.addEventListener('pointermove', (e: PointerEvent) => {
       if (!down) return;
       const dx = e.clientX - x0;
       moved = Math.max(moved, Math.abs(dx));
@@ -1140,25 +1207,26 @@ import { createWalk, ITERS } from './walk';
     tape.addEventListener('pointerup', endDrag);
     tape.addEventListener('pointercancel', endDrag);
     $$('.ann', tape).forEach((btn) => {
-      btn.addEventListener('click', (e) => {
+      btn.addEventListener('click', (e: MouseEvent) => {
         if (moved > 8) {
           e.preventDefault();
           e.stopPropagation();
           return;
         }
-        openSheet(btn.getAttribute('data-era'), true);
+        const era = btn.getAttribute('data-era');
+        if (era) openSheet(era, true);
       });
     });
     syncBtns();
     window.addEventListener('resize', syncBtns);
   }
 
-  function stripMax(S) {
+  function stripMax(S: ScrollStripState) {
     if (!S.root || !S.track) return 0;
     return Math.max(0, S.track.scrollWidth - S.root.clientWidth);
   }
 
-  function viewWalk(el) {
+  function viewWalk(el: HTMLElement) {
     const rail = el.getBoundingClientRect();
     const vh = vpH();
     if (rail.bottom < -80 || rail.top > vh + 80) return null;
@@ -1167,7 +1235,7 @@ import { createWalk, ITERS } from './walk';
     return clamp((start - rail.top) / Math.max(80, start - end), 0, 1);
   }
 
-  function bindStrip(S, root, track) {
+  function bindStrip(S: ScrollStripState, root: HTMLElement | null, track: HTMLElement | null) {
     S.root = root;
     S.track = track;
     S.x = 0;
@@ -1177,7 +1245,7 @@ import { createWalk, ITERS } from './walk';
     if (!root || !track) return;
     root.addEventListener(
       'wheel',
-      (e) => {
+      (e: WheelEvent) => {
         if (REDUCE) return;
         if (Math.abs(e.deltaY) < 1 && Math.abs(e.deltaX) < 1) return;
         e.preventDefault();
@@ -1191,14 +1259,14 @@ import { createWalk, ITERS } from './walk';
     let down = false,
       x0 = 0,
       u0 = 0;
-    root.addEventListener('pointerdown', (e) => {
+    root.addEventListener('pointerdown', (e: PointerEvent) => {
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       down = true;
       S.moved = 0;
       x0 = e.clientX;
       u0 = S.user;
     });
-    const onMove = (e) => {
+    const onMove = (e: PointerEvent) => {
       if (!down) return;
       const dx = e.clientX - x0;
       S.moved = Math.max(S.moved, Math.abs(dx));
@@ -1215,7 +1283,7 @@ import { createWalk, ITERS } from './walk';
     window.addEventListener('pointercancel', endDrag);
   }
 
-  function tickStrip(S) {
+  function tickStrip(S: ScrollStripState) {
     const root = S.root;
     const track = S.track;
     if (!root || !track) return;
@@ -1266,32 +1334,36 @@ import { createWalk, ITERS } from './walk';
     if (!fine) return;
     wall.addEventListener(
       'pointermove',
-      (e) => {
+      (e: PointerEvent) => {
+        const aim = GWALL.aim;
+        if (!aim) return;
         sways.forEach((el, i) => {
           const b = el.getBoundingClientRect();
           const d = (e.clientX - (b.left + b.width * 0.5)) / 150;
-          GWALL.aim[i] = clamp(-d * 5.6, -7.2, 7.2);
+          aim[i] = clamp(-d * 5.6, -7.2, 7.2);
         });
       },
       { passive: true }
     );
     wall.addEventListener('pointerleave', () => {
-      GWALL.aim.fill(0);
+      GWALL.aim?.fill(0);
     });
   }
 
-  function tickGuildWind(now) {
-    if (REDUCE || !GWALL.sways?.length) return;
+  function tickGuildWind(now: number) {
+    if (REDUCE || !GWALL.sways?.length || !GWALL.gust || !GWALL.aim) return;
+    const gustBuf = GWALL.gust;
+    const aimBuf = GWALL.aim;
     const t = now * 0.001;
     const gust =
       Math.sin(t * 0.51) * 2.35 + Math.sin(t * 1.07 + 0.6) * 1.55 + Math.sin(t * 0.21) * 0.85;
     GWALL.sways.forEach((el, i) => {
-      const aim = GWALL.aim ? GWALL.aim[i] : 0;
-      GWALL.gust[i] += (aim - GWALL.gust[i]) * 0.08;
+      const aim = aimBuf[i];
+      gustBuf[i] += (aim - gustBuf[i]) * 0.08;
       const wave = Math.sin(t * 0.84 + i * 0.5) * 1.7;
       const flutter = Math.sin(t * 1.85 + i * 1.25) * 0.5;
       const held = el.parentElement?.matches(':hover, :focus-visible') ? 0.3 : 1;
-      const ang = (1.2 + gust + wave + flutter) * held + GWALL.gust[i];
+      const ang = (1.2 + gust + wave + flutter) * held + gustBuf[i];
       el.style.transform = `rotate(${ang.toFixed(2)}deg)`;
     });
   }
@@ -1305,9 +1377,12 @@ import { createWalk, ITERS } from './walk';
     if (skip) skip.addEventListener('click', endTour);
     $$('#hots .hot, .card[data-place], .sub-card[data-place], .gate-stats [data-place]').forEach(
       (el) => {
-        const open = () => openSheet(el.getAttribute('data-place'), el.classList.contains('hot'));
+        const open = () => {
+          const place = el.getAttribute('data-place');
+          if (place) openSheet(place, el.classList.contains('hot'));
+        };
         el.addEventListener('click', open);
-        el.addEventListener('keydown', (e) => {
+        el.addEventListener('keydown', (e: KeyboardEvent) => {
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
             open();
@@ -1319,33 +1394,39 @@ import { createWalk, ITERS } from './walk';
       el.addEventListener('click', () => {
         const place = el.getAttribute('data-place');
         focusStop(place);
-        openSheet(place);
+        if (place) openSheet(place);
       });
     });
     $$('[data-guild]').forEach((el) => {
-      el.addEventListener('click', (e) => {
+      el.addEventListener('click', (e: MouseEvent) => {
         if (el.classList.contains('gld') && GWALL.moved > 8) {
           e.preventDefault();
           return;
         }
-        openSheet(el.getAttribute('data-guild'));
+        const gid = el.getAttribute('data-guild');
+        if (gid) openSheet(gid);
       });
     });
     $$('[data-altar]').forEach((el) => {
-      el.addEventListener('click', (e) => {
+      el.addEventListener('click', (e: MouseEvent) => {
         if (ROOD.moved > 8) {
           e.preventDefault();
           return;
         }
-        openSheet(el.getAttribute('data-altar'));
+        const aid = el.getAttribute('data-altar');
+        if (aid) openSheet(aid);
       });
     });
     $$('[data-era]:not(.ann)').forEach((el) => {
-      el.addEventListener('click', () => openSheet(el.getAttribute('data-era'), true));
+      el.addEventListener('click', () => {
+        const era = el.getAttribute('data-era');
+        if (era) openSheet(era, true);
+      });
     });
     $$('.itab').forEach((el) => {
       el.addEventListener('click', () => {
-        setIter(el.getAttribute('data-iter'));
+        const ik = el.getAttribute('data-iter');
+        if (ik && ik in ITERS) setIter(ik as IterKey);
         syncSpeakButtons();
       });
     });
@@ -1357,6 +1438,7 @@ import { createWalk, ITERS } from './walk';
     $$('.les-row').forEach((btn) => {
       btn.addEventListener('click', () => {
         const art = btn.closest('.les');
+        if (!art) return;
         const open = art.classList.contains('is-open');
         $$('.les').forEach((el) => {
           el.classList.remove('is-open');
@@ -1369,7 +1451,7 @@ import { createWalk, ITERS } from './walk';
         }
       });
     });
-    document.addEventListener('keydown', (e) => {
+    document.addEventListener('keydown', (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       if (sheetOpen) closeSheet();
       else if (touring) endTour();
@@ -1401,11 +1483,11 @@ import { createWalk, ITERS } from './walk';
             if (!e.isIntersecting) return;
             io.unobserve(e.target);
             $$('[data-count]', stats).forEach((el) => {
-              const end = parseInt(el.getAttribute('data-count'), 10);
+              const end = parseInt(el.getAttribute('data-count') || '', 10);
               if (!Number.isFinite(end)) return;
               const startAt = performance.now();
               const dur = 1200;
-              const tick = (now) => {
+              const tick = (now: number) => {
                 const t = Math.min(1, (now - startAt) / dur);
                 const eased = 1 - (1 - t) ** 3;
                 el.textContent = String(Math.round(end * eased));
@@ -1422,7 +1504,7 @@ import { createWalk, ITERS } from './walk';
     }
   }
 
-  function loop(now) {
+  function loop(now: number) {
     requestAnimationFrame(loop);
     if (document.hidden) return;
     updateProgress();
@@ -1432,7 +1514,7 @@ import { createWalk, ITERS } from './walk';
     if (RIG.intro < 1) RIG.intro = Math.min(1, RIG.intro + 0.012);
     tickStrips();
     tickGuildWind(now);
-    if (renderer && curveP && !document.body.classList.contains('no-webgl')) {
+    if (renderer && scene && camera && curveP && !document.body.classList.contains('no-webgl')) {
       if (!tickTour(now)) applyCam(RIG.smooth);
       updateHots();
       townApi?.tick(now);
@@ -1450,7 +1532,7 @@ import { createWalk, ITERS } from './walk';
     measure();
     GWALL.primed = false;
     ROOD.primed = false;
-    if (renderer) {
+    if (renderer && camera) {
       renderer.setSize(vpW(), vpH(), false);
       camera.aspect = vpW() / vpH();
       camera.updateProjectionMatrix();
@@ -1458,7 +1540,9 @@ import { createWalk, ITERS } from './walk';
   }
 
   function recoverBrokenPhotos(scope?: ParentNode | Document | null) {
-    $$('picture img', scope || document).forEach((img) => {
+    $$('picture img', scope || document).forEach((imgEl) => {
+      if (!(imgEl instanceof HTMLImageElement)) return;
+      const img = imgEl;
       if (img.dataset.recoverBound) return;
       img.dataset.recoverBound = '1';
       img.addEventListener('error', () => {
@@ -1472,9 +1556,7 @@ import { createWalk, ITERS } from './walk';
         const cur = img.getAttribute('src') || img.dataset.src || '';
         if (!cur || img.dataset.fb === '1') return;
         img.dataset.fb = '1';
-        const jpg = cur
-          .replace(/-\d+\.(avif|webp)$/i, '.jpg')
-          .replace(/\.(avif|webp)$/i, '.jpg');
+        const jpg = cur.replace(/-\d+\.(avif|webp)$/i, '.jpg').replace(/\.(avif|webp)$/i, '.jpg');
         img.src = jpg !== cur ? jpg : cur;
       });
     });
@@ -1493,7 +1575,7 @@ import { createWalk, ITERS } from './walk';
         s.removeAttribute('srcset');
       });
       const img = $('img', pic);
-      if (!img) return;
+      if (!(img instanceof HTMLImageElement)) return;
       const src = img.getAttribute('src');
       if (!src) return;
       img.dataset.lazy = '1';
@@ -1506,7 +1588,7 @@ import { createWalk, ITERS } from './walk';
           if (s.dataset.srcset) s.setAttribute('srcset', s.dataset.srcset);
         });
         const img = $('img', pic);
-        if (!img) return;
+        if (!(img instanceof HTMLImageElement)) return;
         img.dataset.lazy = '0';
         if (img.dataset.src && !img.getAttribute('src')) img.src = img.dataset.src;
       });
@@ -1528,7 +1610,7 @@ import { createWalk, ITERS } from './walk';
   }
 
   function waitHeroPaint() {
-    const img = $('.pre-bg');
+    const img = $('.pre-bg') as HTMLImageElement | null;
     if (!img) return Promise.resolve();
     setLoad(28);
     const settle = () => {
@@ -1555,23 +1637,26 @@ import { createWalk, ITERS } from './walk';
 
   function warmAheadPhotos() {
     const later = window.requestIdleCallback || ((fn) => setTimeout(fn, 700));
-    later(() => {
-      const urls = [
-        asset('assets/square-800.avif'),
-        asset('assets/basilica-800.avif'),
-        asset('assets/then-800.avif'),
-        asset('assets/walls-800.avif'),
-      ];
-      urls.forEach((href) => {
-        if (document.head.querySelector(`link[rel="preload"][href="${href}"]`)) return;
-        const link = document.createElement('link');
-        link.rel = 'preload';
-        link.as = 'image';
-        link.type = 'image/avif';
-        link.href = href;
-        document.head.appendChild(link);
-      });
-    }, { timeout: 1800 });
+    later(
+      () => {
+        const urls = [
+          asset('assets/square-800.avif'),
+          asset('assets/basilica-800.avif'),
+          asset('assets/then-800.avif'),
+          asset('assets/walls-800.avif'),
+        ];
+        urls.forEach((href) => {
+          if (document.head.querySelector(`link[rel="preload"][href="${href}"]`)) return;
+          const link = document.createElement('link');
+          link.rel = 'preload';
+          link.as = 'image';
+          link.type = 'image/avif';
+          link.href = href;
+          document.head.appendChild(link);
+        });
+      },
+      { timeout: 1800 }
+    );
   }
 
   function ready() {

@@ -16,12 +16,13 @@ import { tmpdir } from 'node:os';
 import { dirname, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { prepareSpeech } from '../src/say';
+import type { LangId, LangSpec, LocalePack, VoiceKey } from '../src/types';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const localesDir = join(root, 'locales');
-const langs = JSON.parse(readFileSync(join(localesDir, 'langs.json'), 'utf8'));
-const LANGS = langs.map((l) => l.id);
-const VOICE_KEYS = [
+const langs = JSON.parse(readFileSync(join(localesDir, 'langs.json'), 'utf8')) as LangSpec[];
+const LANGS = langs.map((l) => l.id as LangId);
+const VOICE_KEYS: VoiceKey[] = [
   'top',
   'gate',
   'pathways',
@@ -33,7 +34,7 @@ const VOICE_KEYS = [
   'iterHalf',
   'iterFull',
 ];
-const SAY_PREF = {
+const SAY_PREF: Record<LangId, string[]> = {
   sk: ['laura', 'zuzana'],
   cs: ['iveta', 'zuzana'],
   en: ['daniel', 'serena', 'martha', 'samantha'],
@@ -41,7 +42,7 @@ const SAY_PREF = {
   hu: ['tünde', 'tunde', 'mariska'],
   uk: ['lesya', 'lesja'],
 };
-const SAY_LOCALE = {
+const SAY_LOCALE: Record<LangId, string> = {
   sk: 'sk_',
   cs: 'cs_',
   en: 'en_gb',
@@ -49,7 +50,7 @@ const SAY_LOCALE = {
   hu: 'hu_',
   uk: 'uk_',
 };
-const EDGE_VOICE = {
+const EDGE_VOICE: Record<LangId, string> = {
   sk: 'sk-SK-ViktoriaNeural',
   cs: 'cs-CZ-VlastaNeural',
   en: 'en-GB-SoniaNeural',
@@ -60,20 +61,20 @@ const EDGE_VOICE = {
 const SKIP_SAY =
   /zarvox|whisper|bells|cellos|boing|bad news|good news|deranged|trinoids|organ|wobble|jester|princess|junior|albert|bahh|bubbles|superstar|kathy|fred/i;
 
-function fail(msg) {
+function fail(msg: string): never {
   console.error(msg);
   process.exit(1);
 }
 
-function which(bin) {
+function which(bin: string) {
   const finder = process.platform === 'win32' ? 'where' : 'which';
   const r = spawnSync(finder, [bin], { encoding: 'utf8' });
   if (r.status !== 0) return '';
   return (r.stdout || '').trim().split(/\r?\n/)[0] || '';
 }
 
-function loadI18n() {
-  const packs = {};
+function loadI18n(): Record<LangId, LocalePack> {
+  const packs = {} as Record<LangId, LocalePack>;
   for (const id of LANGS) {
     const path = join(localesDir, `${id}.json`);
     try {
@@ -85,11 +86,11 @@ function loadI18n() {
   return packs;
 }
 
-function macVoices() {
+function macVoices(): [string, string][] {
   if (!which('say')) return [];
   const r = spawnSync('say', ['-v', '?'], { encoding: 'utf8' });
   if (r.status !== 0) return [];
-  const rows = [];
+  const rows: [string, string][] = [];
   for (const line of (r.stdout || '').split(/\r?\n/)) {
     const m = line.match(/^(\S+(?:\s+\S+)*?)\s+([a-z]{2}[_-][A-Za-z0-9]+)\s+#/);
     if (!m) continue;
@@ -101,18 +102,18 @@ function macVoices() {
   return rows;
 }
 
-function pickSayVoice(lang, override) {
+function pickSayVoice(lang: LangId, override: string | null): string | null {
   if (override) return override;
   const pref = SAY_PREF[lang] || [];
   const loc = SAY_LOCALE[lang] || `${lang}_`;
-  const scored = [];
+  const scored: [number, string][] = [];
   for (const [name, code] of macVoices()) {
     let s = -1;
     if (code.startsWith(loc) || code === loc.replace(/_$/, '')) s = 90;
     else if (lang === 'en' && code.startsWith('en_')) s = 40;
     else continue;
     const low = name.toLowerCase();
-    if (pref.some((p) => low.includes(p))) s += 36;
+    if (pref.some((p: string) => low.includes(p))) s += 36;
     scored.push([s, name]);
   }
   if (!scored.length) return null;
@@ -120,7 +121,7 @@ function pickSayVoice(lang, override) {
   return scored[0][1];
 }
 
-function speakSay(text, voice, rate, out) {
+function speakSay(text: string, voice: string | null, rate: number, out: string | null) {
   const cmd = ['-r', String(rate)];
   if (voice) cmd.push('-v', voice);
   if (out) {
@@ -134,15 +135,21 @@ function speakSay(text, voice, rate, out) {
   if (r.status !== 0) fail('say failed');
 }
 
-async function speakEdge(text, voice, rate, out) {
-  let Communicate: any;
+async function speakEdge(text: string, voice: string, rate: string, out: string | null) {
+  type EdgeCommunicate = new (
+    text: string,
+    opts: { voice: string; rate: string }
+  ) => {
+    stream: () => AsyncIterable<{ type: string; data?: Buffer }>;
+  };
+  let Communicate: EdgeCommunicate;
   try {
     ({ Communicate } = await import('@travisvn/edge-tts'));
   } catch {
     fail('edge TTS needs @travisvn/edge-tts. Run: npm i -D @travisvn/edge-tts');
   }
   const communicate = new Communicate(text, { voice, rate });
-  const buffers = [];
+  const buffers: Buffer[] = [];
   for await (const chunk of communicate.stream()) {
     if (chunk.type === 'audio' && chunk.data) buffers.push(chunk.data);
   }
@@ -162,14 +169,20 @@ async function speakEdge(text, voice, rate, out) {
   if (r.status !== 0) fail(`${player} failed`);
 }
 
-function linesFor(pack, what, section, lang) {
+function linesFor(
+  pack: LocalePack,
+  what: 'voice' | 'tour' | 'all',
+  section: VoiceKey | null,
+  lang: LangId
+) {
   const rows = [];
   if (what === 'voice' || what === 'all') {
     const voice = pack.voice || {};
     const keys = section ? [section] : VOICE_KEYS;
     for (const key of keys) {
       if (!(key in voice)) fail(`unknown section '${key}'. try: ${VOICE_KEYS.join(', ')}`);
-      rows.push(voice[key]);
+      const line = voice[key];
+      if (line) rows.push(line);
     }
   }
   if (what === 'tour' || what === 'all') {
@@ -183,10 +196,25 @@ function linesFor(pack, what, section, lang) {
   return rows.map((row) => prepareSpeech(row, lang)).filter(Boolean);
 }
 
-function parseArgs(argv) {
-  const args = {
+type TtsArgs = {
+  lang: LangId;
+  langs: LangId[] | null;
+  what: 'voice' | 'tour' | 'all';
+  section: VoiceKey | null;
+  text: string | null;
+  engine: 'say' | 'edge' | 'auto';
+  voice: string | null;
+  rate: number;
+  out: string | null;
+  list: boolean;
+  batch: boolean;
+  help: boolean;
+};
+
+function parseArgs(argv: string[]): TtsArgs {
+  const args: TtsArgs = {
     lang: 'sk',
-    langs: null as string[] | null,
+    langs: null,
     what: 'voice',
     section: null,
     text: null,
@@ -198,7 +226,7 @@ function parseArgs(argv) {
     batch: false,
     help: false,
   };
-  const take = (flag, i) => {
+  const take = (flag: string, i: number) => {
     const v = argv[i + 1];
     if (v == null || v.startsWith('--')) fail(`missing value for ${flag}`);
     return v;
@@ -208,12 +236,16 @@ function parseArgs(argv) {
     if (a === '--help' || a === '-h') args.help = true;
     else if (a === '--list') args.list = true;
     else if (a === '--batch') args.batch = true;
-    else if (a === '--lang') args.lang = take(a, i++);
-    else if (a === '--langs') args.langs = take(a, i++).split(',').map((s) => s.trim()).filter(Boolean);
-    else if (a === '--what') args.what = take(a, i++);
-    else if (a === '--section') args.section = take(a, i++);
+    else if (a === '--lang') args.lang = take(a, i++) as LangId;
+    else if (a === '--langs')
+      args.langs = take(a, i++)
+        .split(',')
+        .map((s: string) => s.trim())
+        .filter(Boolean) as LangId[];
+    else if (a === '--what') args.what = take(a, i++) as TtsArgs['what'];
+    else if (a === '--section') args.section = take(a, i++) as VoiceKey;
     else if (a === '--text') args.text = take(a, i++);
-    else if (a === '--engine') args.engine = take(a, i++);
+    else if (a === '--engine') args.engine = take(a, i++) as TtsArgs['engine'];
     else if (a === '--voice') args.voice = take(a, i++);
     else if (a === '--rate') args.rate = Number(take(a, i++));
     else if (a === '--out') args.out = take(a, i++);
@@ -235,8 +267,8 @@ function parseArgs(argv) {
   return args;
 }
 
-function resolveEngine(name) {
-  if (name !== 'auto') return name;
+function resolveEngine(name: string): 'say' | 'edge' {
+  if (name === 'say' || name === 'edge') return name;
   return which('say') ? 'say' : 'edge';
 }
 
@@ -253,30 +285,28 @@ function printHelp() {
   npm run tts -- --engine edge --batch --langs sk,en`);
 }
 
-async function writeEdgeFile(text, lang, out, ratePct) {
+async function writeEdgeFile(text: string, lang: LangId, out: string, ratePct: string) {
   const voice = EDGE_VOICE[lang];
   await speakEdge(text, voice, ratePct, out);
   console.error(`wrote ${out}`);
 }
 
-function speakSayMp3(text, voice, rate, out) {
+function speakSayMp3(text: string, voice: string, rate: number, out: string) {
   const ffmpeg = which('ffmpeg');
   if (!ffmpeg) fail('batch via say needs ffmpeg on PATH to write mp3');
   mkdirSync(dirname(out), { recursive: true });
   const aiff = join(tmpdir(), `bv-tts-${Date.now()}-${Math.random().toString(36).slice(2)}.aiff`);
   speakSay(text, voice, rate, aiff);
-  const r = spawnSync(
-    ffmpeg,
-    ['-y', '-i', aiff, '-codec:a', 'libmp3lame', '-qscale:a', '4', out],
-    { stdio: 'ignore' }
-  );
+  const r = spawnSync(ffmpeg, ['-y', '-i', aiff, '-codec:a', 'libmp3lame', '-qscale:a', '4', out], {
+    stdio: 'ignore',
+  });
   try {
     spawnSync('rm', ['-f', aiff]);
   } catch {}
   if (r.status !== 0) fail('ffmpeg failed converting say output to mp3');
 }
 
-async function runBatch(args) {
+async function runBatch(args: TtsArgs) {
   let engine = resolveEngine(args.engine);
   /* Prefer macOS say→ffmpeg when available; edge websocket is flaky in CI/sandbox. */
   if (engine === 'edge' && which('say') && which('ffmpeg')) {
@@ -310,7 +340,7 @@ async function runBatch(args) {
       const text = prepareSpeech(raw, lang);
       const out = join(audioDir, `${lang}-${key}.mp3`);
       console.error(`${engine} · ${lang} · ${key}`);
-      if (engine === 'say') speakSayMp3(text, sayVoice, args.rate, out);
+      if (engine === 'say' && sayVoice) speakSayMp3(text, sayVoice, args.rate, out);
       else await writeEdgeFile(text, lang, out, ratePct);
       console.error(`wrote ${out}`);
     }

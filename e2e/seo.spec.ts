@@ -1,6 +1,15 @@
 import { expect, test } from '@playwright/test';
 import { openSite } from './helpers.js';
 
+type JsonLdNode = Record<string, unknown> & { '@type'?: string };
+
+type JsonLdDoc = { '@graph': JsonLdNode[] };
+
+async function ldGraph(page: import('@playwright/test').Page): Promise<JsonLdDoc> {
+  const raw = await page.locator('#ld-json').textContent();
+  return JSON.parse(raw ?? '{}') as JsonLdDoc;
+}
+
 test('head tags carry UNESCO keywords', async ({ page }) => {
   await openSite(page);
   await expect(page).toHaveTitle(/Bardejov UNESCO/i);
@@ -14,13 +23,14 @@ test('head tags carry UNESCO keywords', async ({ page }) => {
   );
   await expect(page.locator('meta[property="og:title"]')).toHaveAttribute('content', /UNESCO/);
 
-  const ld = JSON.parse(await page.locator('#ld-json').textContent());
+  const ld = await ldGraph(page);
   const attraction = ld['@graph'].find((n) => n['@type'] === 'TouristAttraction');
-  expect(attraction.keywords).toMatch(/Bardejov/);
-  expect(attraction.identifier).toBe('UNESCO-973');
-  expect(attraction.containsPlace.map((p) => p.name)).toContain('Bazilika sv. Egídia');
-  expect(attraction.containsPlace[0].geo.latitude).toBeCloseTo(49.29442);
-  expect(attraction.sameAs.join(' ')).toMatch(/wikidata|wikipedia|unesco/i);
+  expect(String(attraction?.keywords)).toMatch(/Bardejov/);
+  expect(attraction?.identifier).toBe('UNESCO-973');
+  const places = attraction?.containsPlace as Array<{ name: string; geo?: { latitude: number } }>;
+  expect(places.map((p) => p.name)).toContain('Bazilika sv. Egídia');
+  expect(places[0].geo?.latitude).toBeCloseTo(49.29442);
+  expect((attraction?.sameAs as string[]).join(' ')).toMatch(/wikidata|wikipedia|unesco/i);
   expect(ld['@graph'].some((n) => n['@type'] === 'FAQPage')).toBeTruthy();
   expect(ld['@graph'].some((n) => n['@type'] === 'BreadcrumbList')).toBeTruthy();
   expect(ld['@graph'].some((n) => n['@type'] === 'TouristTrip')).toBeTruthy();
@@ -41,12 +51,14 @@ test('English language updates title and JSON-LD', async ({ page }) => {
   await expect(page.locator('meta[name="keywords"]')).toHaveAttribute('content', /St Giles/);
   const origin = new URL(page.url()).origin;
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', `${origin}/en`);
-  const ld = JSON.parse(await page.locator('#ld-json').textContent());
+  const ld = await ldGraph(page);
   expect(ld['@graph'][0].inLanguage).toBe('en');
   const attraction = ld['@graph'].find((n) => n['@type'] === 'TouristAttraction');
-  expect(attraction.containsPlace[0].name).toBe('Town Hall Square');
+  const places = attraction?.containsPlace as Array<{ name: string }>;
+  expect(places[0].name).toBe('Town Hall Square');
   const faq = ld['@graph'].find((n) => n['@type'] === 'FAQPage');
-  expect(faq.mainEntity[0].name).toMatch(/Town Hall|tower|Without/i);
+  const questions = faq?.mainEntity as Array<{ name: string }>;
+  expect(questions[0].name).toMatch(/Town Hall|tower|Without/i);
 });
 
 test('English path serves the same language as ?lang=en', async ({ page }) => {

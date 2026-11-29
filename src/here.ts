@@ -1,6 +1,8 @@
 /* GPS pin on the ITER plan. Zones light FORUM / SUBURBIUM / … */
 
-const ZONES = [
+import type { FmtFn, UiFn, Zone } from './types';
+
+const ZONES: Zone[] = [
   { id: 'forum', lat: 49.29442, lon: 21.27575, r: 110, pin: [298, 196], latin: 'FORUM' },
   { id: 'basilica', lat: 49.29518, lon: 21.27595, r: 55, pin: [298, 98], latin: 'BASILICA' },
   { id: 'walls', lat: 49.29455, lon: 21.27785, r: 95, pin: [168, 98], latin: 'MOENIA' },
@@ -16,7 +18,7 @@ export const ZONE_CHAPTER = {
   spa: 'eternity',
 };
 
-const ALIAS = {
+const ALIAS: Record<string, string> = {
   square: 'forum',
   hall: 'forum',
   synagogue: 'suburb',
@@ -25,9 +27,9 @@ const ALIAS = {
 };
 
 let watchId = 0;
-let lastZone = null;
+let lastZone: Zone | null = null;
 
-function haversine(aLat, aLon, bLat, bLon) {
+function haversine(aLat: number, aLon: number, bLat: number, bLon: number) {
   const R = 6371000;
   const dLat = ((bLat - aLat) * Math.PI) / 180;
   const dLon = ((bLon - aLon) * Math.PI) / 180;
@@ -37,9 +39,10 @@ function haversine(aLat, aLon, bLat, bLon) {
   return 2 * R * Math.asin(Math.min(1, Math.sqrt(s)));
 }
 
-export function nearestZone(lat, lon) {
-  let best = null;
+export function nearestZone(lat: number, lon: number): Zone {
+  let best: (Zone & { d: number }) | null = null;
   for (const z of ZONES) {
+    if (z.lat == null || z.lon == null || z.r == null) continue;
     const d = haversine(lat, lon, z.lat, z.lon);
     if (d <= z.r && (!best || d < best.d)) best = Object.assign({ d }, z);
   }
@@ -49,14 +52,14 @@ export function nearestZone(lat, lon) {
   return { id: 'away', latin: '', d: toSquare, pin: null };
 }
 
-export function zoneFromName(name) {
+export function zoneFromName(name: string): Zone | null {
   const id = ALIAS[name] || name;
   if (id === 'away') return { id: 'away', latin: '', pin: null };
   if (id === 'town') return { id: 'town', latin: '', pin: null };
   return ZONES.find((z) => z.id === id) || null;
 }
 
-export function paintHere(ui, fmt) {
+export function paintHere(ui: UiFn, fmt: FmtFn) {
   const zone = lastZone;
   const plan = document.getElementById('plan');
   const pin = document.getElementById('here-pin');
@@ -96,7 +99,7 @@ export function paintHere(ui, fmt) {
   }
 }
 
-function applyZone(zone, ui, fmt, onEnter) {
+function applyZone(zone: Zone | null, ui: UiFn, fmt: FmtFn, onEnter: (zone: Zone) => void) {
   const prev = lastZone?.id;
   lastZone = zone;
   paintHere(ui, fmt);
@@ -110,7 +113,15 @@ function stopWatch() {
   }
 }
 
-export function wireHere({ ui, fmt, onEnter }) {
+export function wireHere({
+  ui,
+  fmt,
+  onEnter,
+}: {
+  ui: UiFn;
+  fmt: FmtFn;
+  onEnter?: (zone: Zone) => void;
+}) {
   const btn = document.getElementById('here-btn');
   const enter = onEnter || (() => {});
   const fake = new URLSearchParams(location.search).get('here');
@@ -119,10 +130,10 @@ export function wireHere({ ui, fmt, onEnter }) {
     if (zone) applyZone(zone, ui, fmt, enter);
   }
 
-  const onFix = (pos) => {
+  const onFix = (pos: GeolocationPosition) => {
     applyZone(nearestZone(pos.coords.latitude, pos.coords.longitude), ui, fmt, enter);
   };
-  const onErr = (err) => {
+  const onErr = (err: GeolocationPositionError) => {
     if (err?.code === 1) applyZone({ id: 'denied' }, ui, fmt, enter);
     else if (!lastZone) applyZone({ id: 'off' }, ui, fmt, enter);
   };

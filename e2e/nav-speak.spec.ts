@@ -41,10 +41,10 @@ test('playing a chapter speaks the long copy and marks the button on', async ({ 
 
   const line = await lastSpoken(page);
   expect(line).toBeTruthy();
-  expect(line.text).toMatch(/Radničné námestie/);
-  expect(line.text).toMatch(/Unesco/);
-  expect(line.text.length).toBeGreaterThan(280);
-  expect(line.lang.toLowerCase()).toMatch(/^sk/);
+  expect(line!.text).toMatch(/Radničné námestie/);
+  expect(line!.text).toMatch(/Unesco/);
+  expect(line!.text.length).toBeGreaterThan(280);
+  expect(line!.lang.toLowerCase()).toMatch(/^sk/);
 });
 
 test('a second click on the same chapter stops speech', async ({ page }) => {
@@ -74,7 +74,7 @@ test('switching chapter speaks the new one and turns the previous off', async ({
   await expect(gate).not.toHaveClass(/is-on/);
 
   const line = await lastSpoken(page);
-  expect(line.text).toMatch(/Bardejovské Kúpele|prameň/);
+  expect(line!.text).toMatch(/Bardejovské Kúpele|prameň/);
   expect((await spoken(page)).length).toBe(2);
 });
 
@@ -111,8 +111,8 @@ test('changing language resumes the chapter in the new tongue', async ({ page })
   );
 
   const line = await lastSpoken(page);
-  expect(line.text).toMatch(/Town Hall Square/);
-  expect(line.lang.toLowerCase()).toMatch(/^en/);
+  expect(line!.text).toMatch(/Town Hall Square/);
+  expect(line!.lang.toLowerCase()).toMatch(/^en/);
 });
 
 test('mobile menu can play a chapter', async ({ page }) => {
@@ -128,5 +128,5 @@ test('mobile menu can play a chapter', async ({ page }) => {
 
   await expect(page.locator('#nav')).not.toHaveClass(/menu-open/);
   await expect(btn).toHaveClass(/is-on/);
-  expect((await lastSpoken(page)).text).toMatch(/predmestie|synagóg/i);
+  expect((await lastSpoken(page))!.text).toMatch(/predmestie|synagóg/i);
 });

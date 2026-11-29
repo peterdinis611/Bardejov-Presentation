@@ -1,7 +1,7 @@
 /* Quiet dusk bed: wind + a distant bell. No audio files. */
 
-let ctx = null;
-let master = null;
+let ctx: AudioContext | null = null;
+let master: GainNode | null = null;
 let wanted = false;
 let timer = 0;
 
@@ -13,7 +13,7 @@ export function duskWanted() {
   }
 }
 
-function noiseBuffer(ac) {
+function noiseBuffer(ac: AudioContext) {
   const n = ac.sampleRate * 2;
   const buf = ac.createBuffer(1, n, ac.sampleRate);
   const data = buf.getChannelData(0);
@@ -22,6 +22,7 @@ function noiseBuffer(ac) {
 }
 
 function startGraph() {
+  if (!ctx) return;
   const ac = ctx;
   master = ac.createGain();
   master.gain.value = 0.0001;
@@ -94,7 +95,7 @@ function scheduleBell() {
   );
 }
 
-export async function setDusk(on) {
+export async function setDusk(on: boolean) {
   wanted = !!on;
   try {
     localStorage.setItem('bv-snd', wanted ? '1' : '0');
@@ -107,7 +108,9 @@ export async function setDusk(on) {
     }
     return;
   }
-  const AC = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  const AC =
+    window.AudioContext ||
+    (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
   if (!AC) return;
   if (!ctx) ctx = new AC();
   if (ctx.state === 'suspended') await ctx.resume();
@@ -119,7 +122,7 @@ export async function setDusk(on) {
   }
 }
 
-export function duckDusk(on) {
+export function duckDusk(on: boolean) {
   if (!master || !ctx || !wanted) return;
   master.gain.cancelScheduledValues(ctx.currentTime);
   master.gain.exponentialRampToValueAtTime(on ? 0.16 : 1, ctx.currentTime + 0.32);
@@ -127,7 +130,9 @@ export function duckDusk(on) {
 
 /** One soft bell when a zone opens — once per visit, no spam. */
 export async function playThreshold() {
-  const AC = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  const AC =
+    window.AudioContext ||
+    (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
   if (!AC) return;
   if (!ctx) ctx = new AC();
   if (ctx.state === 'suspended') await ctx.resume();
@@ -159,7 +164,7 @@ export async function playThreshold() {
   mix.connect(ac.destination);
 }
 
-export function syncDuskButton(btn, labels) {
+export function syncDuskButton(btn: HTMLElement | null, labels: { on: string; off: string }) {
   if (!btn) return;
   btn.classList.toggle('is-on', wanted);
   btn.setAttribute('aria-pressed', wanted ? 'true' : 'false');

@@ -18,7 +18,8 @@ npm run dev
 | `npm run build:pages` | Build pre GitHub Pages (`/Bardejov-Presentation/`) |
 | `npm run images` | Len `scripts/opt-images.ts` (AVIF/WebP) |
 | `npm run i18n` | Validácia locale kľúčov proti SK |
-| `npm run typecheck` | `tsc --noEmit` |
+| `npm run typecheck` | `tsc --noEmit` (strict) |
+| `npm run typecheck:e2e` | Playwright e2e types |
 | `npm run check` | Biome + TypeScript + i18n |
 | `npm test` | Playwright e2e |
 
@@ -81,6 +82,6 @@ npm run tts -- --engine say --batch --langs en,cs
 
 ## Stack
 
-Vite 6 · TypeScript · Three.js (idle / gesto) · custom dusk CSS · Biome · Playwright.
+Vite 6 · TypeScript **strict** · Three.js (idle / gesto) · custom dusk CSS · Biome · Playwright.
 
 Lístok hodín je ručný (TIK); počasie cez Open-Meteo. „Overte pred cestou.“

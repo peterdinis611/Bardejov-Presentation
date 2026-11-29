@@ -7,7 +7,7 @@ import sharp from 'sharp';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const dir = join(root, 'public/assets');
 
-function walk(folder) {
+function walk(folder: string): string[] {
   const out = [];
   for (const name of readdirSync(folder)) {
     const path = join(folder, name);
@@ -19,7 +19,7 @@ function walk(folder) {
   return out;
 }
 
-function fresh(out, src) {
+function fresh(out: string, src: string) {
   try {
     return statSync(out).mtimeMs >= statSync(src).mtimeMs;
   } catch {
@@ -27,7 +27,7 @@ function fresh(out, src) {
   }
 }
 
-async function write(src, out, width, type) {
+async function write(src: string, out: string, width: number | null, type: string) {
   if (fresh(out, src)) return false;
   mkdirSync(dirname(out), { recursive: true });
   let img = sharp(src).rotate();

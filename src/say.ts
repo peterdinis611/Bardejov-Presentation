@@ -1,6 +1,8 @@
 /* Shared TTS text shaping — pronunciation + pacing for Web Speech and offline MP3. */
 
-const LEX = {
+import type { LangId } from './types';
+
+const LEX: Record<LangId, (string | RegExp)[][]> = {
   sk: [
     [/\bMHD\b/g, 'emhádé'],
     [/\bTIK\b/g, 'tík'],
@@ -82,7 +84,7 @@ const LEX = {
 };
 
 /** Tour-guide pace — a touch slower than default synth. */
-export function speechRate(lang) {
+export function speechRate(lang: LangId) {
   if (lang === 'en') return 0.9;
   if (lang === 'cs') return 0.88;
   if (lang === 'hu') return 0.85;
@@ -90,16 +92,18 @@ export function speechRate(lang) {
   return 0.87;
 }
 
-export function speechPitch(lang) {
+export function speechPitch(lang: LangId) {
   if (lang === 'en' || lang === 'cs') return 1;
   return 1.02;
 }
 
-export function prepareSpeech(text, lang = 'sk') {
+export function prepareSpeech(text: string, lang: LangId = 'sk') {
   let line = String(text || '');
   line = line.replace(/UNESCO|ЮНЕСКО/gi, 'Unesco');
   const rules = LEX[lang] || LEX.sk;
-  for (const [re, to] of rules) line = line.replace(re, to);
+  for (const [re, to] of rules) {
+    line = line.replace(re, typeof to === 'string' ? to : String(to));
+  }
   line = line
     .replace(/[·•]/g, ', ')
     .replace(/[—–]/g, ', ')

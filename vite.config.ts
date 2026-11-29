@@ -4,10 +4,13 @@ import { fileURLToPath } from 'node:url';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig, loadEnv } from 'vite';
 import { jsonLdFromPack, LANG_IDS, langUrl, OG_LOCALE, SITEMAP_IMAGES } from './src/seo';
+import type { LangId, LangSpec, LocalePack } from './src/types';
+import type { Connect } from 'vite';
+import type { Plugin, PreviewServer, ViteDevServer } from 'vite';
 
 const root = dirname(fileURLToPath(import.meta.url));
 
-function resolveSite(mode) {
+function resolveSite(mode: string) {
   const fileEnv = loadEnv(mode, root, '');
   const env = { ...process.env, ...fileEnv };
   const raw =
@@ -26,12 +29,12 @@ function resolveSite(mode) {
   return `https://${host}`;
 }
 
-function siteRoot(site) {
+function siteRoot(site: string) {
   const host = String(site || '').replace(/\/$/, '');
   return host ? `${host}/` : '/';
 }
 
-function hreflangLinks(root) {
+function hreflangLinks(root: string) {
   const links = LANG_IDS.map(
     (id) => `    <xhtml:link rel="alternate" hreflang="${id}" href="${langUrl(root, id)}"/>`
   );
@@ -41,7 +44,7 @@ function hreflangLinks(root) {
   return links.join('\n');
 }
 
-function imageEntries(root) {
+function imageEntries(root: string) {
   return SITEMAP_IMAGES.map(
     (im) => `    <image:image>
       <image:loc>${root}assets/${im.file}</image:loc>
@@ -50,7 +53,7 @@ function imageEntries(root) {
   ).join('\n');
 }
 
-function sitemapXml(site) {
+function sitemapXml(site: string) {
   const root = siteRoot(site);
   const today = new Date().toISOString().slice(0, 10);
   const alts = hreflangLinks(root);
@@ -75,13 +78,13 @@ ${body}
 `;
 }
 
-function escAttr(val) {
-  return String(val || '')
+function escAttr(val: string | undefined) {
+  return String(val ?? '')
     .replace(/&/g, '&amp;')
     .replace(/"/g, '&quot;');
 }
 
-function setMeta(html, kind, key, val) {
+function setMeta(html: string, kind: string, key: string, val: string | undefined) {
   const attr = kind === 'name' || kind === 'property' ? kind : 'name';
   const re = new RegExp(`(<meta[^>]*${attr}="${key}"[^>]*content=")[^"]*(")`);
   if (re.test(html)) return html.replace(re, `$1${escAttr(val)}$2`);
@@ -89,7 +92,13 @@ function setMeta(html, kind, key, val) {
   return html.replace(re2, `$1${escAttr(val)}$2`);
 }
 
-function localizeHtml(html, site, lang, pack, htmlLang) {
+function localizeHtml(
+  html: string,
+  site: string,
+  lang: LangId,
+  pack: LocalePack,
+  htmlLang: string
+) {
   const root = siteRoot(site);
   const pageUrl = langUrl(root, lang);
   const cover = `${root}assets/square.jpg`;
@@ -127,7 +136,7 @@ function localizeHtml(html, site, lang, pack, htmlLang) {
   return out;
 }
 
-function stripBase(urlPath, base) {
+function stripBase(urlPath: string, base: string) {
   const b = String(base || '/').replace(/\/$/, '') || '';
   if (!b || b === '') return urlPath;
   if (urlPath === b) return '/';
@@ -135,12 +144,13 @@ function stripBase(urlPath, base) {
   return urlPath;
 }
 
-function serveLangIndex(base = '/') {
+function serveLangIndex(base = '/'): Connect.NextHandleFunction {
   return (req, _res, next) => {
     const raw = String(req.url || '/').split('?')[0];
     const path = stripBase(raw, base);
     if (/^\/(cs|en|pl|hu|uk)\/?$/.test(path)) {
-      const q = String(req.url || '').includes('?') ? req.url.slice(req.url.indexOf('?')) : '';
+      const url = req.url ?? '';
+      const q = url.includes('?') ? url.slice(url.indexOf('?')) : '';
       const b = String(base || '/').replace(/\/$/, '');
       req.url = `${b || ''}/${q}`.replace(/\/{2,}/g, '/') || '/';
     }
@@ -157,7 +167,7 @@ function errorPagesRouter({
   base?: string;
   dist?: string;
   transformHtml?: (url: string, html: string) => string | Promise<string>;
-} = {}) {
+} = {}): Connect.NextHandleFunction {
   return async (req, res, next) => {
     if (req.method !== 'GET' && req.method !== 'HEAD') return next();
     const accept = String(req.headers.accept || '');
@@ -198,14 +208,14 @@ function errorPagesRouter({
   };
 }
 
-function siteMetaPlugin(site) {
+function siteMetaPlugin(site: string): Plugin {
   const base = process.env.VITE_BASE || '/';
   return {
     name: 'bardejov-site-meta',
     transformIndexHtml(html) {
       return html.replaceAll('__SITE__', site);
     },
-    configureServer(server) {
+    configureServer(server: ViteDevServer) {
       server.middlewares.use((req, res, next) => {
         if (req.url?.split('?')[0] === '/sitemap.xml') {
           const host = req.headers.host;
@@ -226,7 +236,7 @@ function siteMetaPlugin(site) {
         );
       };
     },
-    configurePreviewServer(server) {
+    configurePreviewServer(server: PreviewServer) {
       server.middlewares.use(serveLangIndex(base));
       return () => {
         server.middlewares.use(
@@ -269,13 +279,15 @@ function siteMetaPlugin(site) {
       const indexPath = resolve(dist, 'index.html');
       if (!existsSync(indexPath)) return;
       const html = readFileSync(indexPath, 'utf8');
-      const specs = JSON.parse(readFileSync(resolve(root, 'locales/langs.json'), 'utf8'));
+      const specs = JSON.parse(
+        readFileSync(resolve(root, 'locales/langs.json'), 'utf8')
+      ) as LangSpec[];
       const packs = Object.fromEntries(
-        specs.map((spec) => [
+        specs.map((spec: LangSpec) => [
           spec.id,
-          JSON.parse(readFileSync(resolve(root, `locales/${spec.id}.json`), 'utf8')),
+          JSON.parse(readFileSync(resolve(root, `locales/${spec.id}.json`), 'utf8')) as LocalePack,
         ])
-      );
+      ) as Record<LangId, LocalePack>;
       writeFileSync(indexPath, localizeHtml(html, origin, 'sk', packs.sk, 'sk'));
       for (const spec of specs) {
         if (spec.id === 'sk') continue;

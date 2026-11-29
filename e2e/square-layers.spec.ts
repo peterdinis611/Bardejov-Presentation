@@ -7,8 +7,9 @@ test('then/now slider moves the photogravure threshold', async ({ page }) => {
   const range = page.locator('#then-range');
   await expect(page.locator('#then')).toBeVisible();
   await range.evaluate((el) => {
-    el.value = '22';
-    el.dispatchEvent(new Event('input', { bubbles: true }));
+    const input = el as HTMLInputElement;
+    input.value = '22';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
   });
   const clip = await old.evaluate((el) => getComputedStyle(el).clipPath);
   expect(clip).toMatch(/78%/);
@@ -34,7 +35,9 @@ test('arriving at a zone speaks its chapter once', async ({ page }) => {
 
   await page.goto('/?lang=sk&here=suburb');
   await page.locator('#pre').waitFor({ state: 'hidden', timeout: 8_000 });
-  await expect.poll(async () => (await lastSpoken(page))?.text || '').toMatch(/predmestie|synagóg/i);
+  await expect
+    .poll(async () => (await lastSpoken(page))?.text || '')
+    .toMatch(/predmestie|synagóg/i);
 });
 
 test('pocket ticket carries prices, access and map links', async ({ page }) => {

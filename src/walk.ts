@@ -1,6 +1,20 @@
 /* Bardejov — day’s walk: lengths, weather, the ticket you send. */
 
-export const ITERS = {
+import type {
+  DomQuery,
+  DomQueryAll,
+  FmtFn,
+  IterKey,
+  IterRouteData,
+  IterRouteDef,
+  LangId,
+  LocalePack,
+  UiFn,
+  WxSnap,
+  ZoneId,
+} from './types';
+
+export const ITERS: Record<IterKey, IterRouteDef> = {
   '2h': {
     cap: 'FORUM · 2 HORAE',
     path: 'M298 196 L298 98 L168 98',
@@ -21,7 +35,7 @@ export const ITERS = {
   },
 };
 
-const STOP_MINS = {
+const STOP_MINS: Record<string, number> = {
   square: 5,
   hall: 8,
   basilica: 12,
@@ -29,6 +43,39 @@ const STOP_MINS = {
   synagogue: 18,
   spa: 70,
   suburb: 18,
+};
+
+const STOP_MAP: Record<string, string> = {
+  square: 'square',
+  hall: 'hall',
+  basilica: 'basilica',
+  walls: 'walls',
+  synagogue: 'suburb',
+  spa: 'spa',
+};
+
+const HERE_ZONE_MAP: Partial<Record<ZoneId, string>> = {
+  forum: 'square',
+  basilica: 'basilica',
+  walls: 'walls',
+  suburb: 'synagogue',
+  spa: 'spa',
+};
+
+export type WalkDeps = {
+  $: DomQuery;
+  $$: DomQueryAll;
+  pack: () => LocalePack;
+  fallbackPack: () => LocalePack;
+  fmt: FmtFn;
+  ui: UiFn;
+  getLang: () => LangId;
+  getIterKey: () => IterKey;
+  setIterKey: (k: IterKey) => void;
+  getWxSnap: () => WxSnap;
+  setWxSnap: (v: WxSnap) => void;
+  openSheet: (id: string, compact?: boolean) => void;
+  iterData: (key: IterKey) => IterRouteData;
 };
 
 export function createWalk({
@@ -45,7 +92,7 @@ export function createWalk({
   setWxSnap,
   openSheet,
   iterData,
-}) {
+}: WalkDeps) {
   function hoursToday() {
     const h = pack().hours || fallbackPack().hours || {};
     const d = new Date();
@@ -65,14 +112,14 @@ export function createWalk({
     if (day === 1) hall = h.hallMon || '';
     return { bas: bas + (h.basNote || ''), hall: hall, basUntil, hallUntil };
   }
-  function parseClock(t) {
+  function parseClock(t: string) {
     const m = String(t || '').match(/(\d{1,2}):(\d{2})/);
     if (!m) return null;
     const d = new Date();
     d.setHours(Number(m[1]), Number(m[2]), 0, 0);
     return d.getTime();
   }
-  function formatClock(ms) {
+  function formatClock(ms: number) {
     const d = new Date(ms);
     const hh = String(d.getHours()).padStart(2, '0');
     const mm = String(d.getMinutes()).padStart(2, '0');
@@ -88,7 +135,7 @@ export function createWalk({
     if (sun && sun > 0) return formatClock(Math.min(basMs, sun));
     return hrs.basUntil;
   }
-  function wxWord(code) {
+  function wxWord(code: number) {
     const w = pack().wx || fallbackPack().wx || {};
     if (code === 0) return w['0'];
     if (code <= 3) return w['3'];
@@ -99,7 +146,7 @@ export function createWalk({
     if (code <= 82) return w['82'];
     return w['99'];
   }
-  function setWxLine(text) {
+  function setWxLine(text: string) {
     $$('[data-wx]').forEach((el) => {
       el.textContent = text;
     });
@@ -122,7 +169,7 @@ export function createWalk({
     paintDuskMode();
     paintNowGo();
   }
-  function isWet(code) {
+  function isWet(code: number | undefined) {
     if (code == null) return false;
     return (code >= 51 && code <= 67) || (code >= 71 && code <= 77) || code >= 80;
   }
@@ -145,7 +192,7 @@ export function createWalk({
     paintVesperBar(minsLeft, !!(wxSnap && isWet(wxSnap.code)));
   }
 
-  function paintVesperBar(minsLeft, wet) {
+  function paintVesperBar(minsLeft: number | null, wet: boolean) {
     const bar = $('#vesper-bar');
     if (!bar) return;
     const fill = $('#vesper-fill');
@@ -177,7 +224,10 @@ export function createWalk({
     bar.hidden = !show;
     if (label) label.textContent = text;
     if (fill) fill.style.width = `${pct}%`;
-    document.body.classList.toggle('is-vesper-near', !!(show && minsLeft != null && minsLeft <= 45 && !after && !wet));
+    document.body.classList.toggle(
+      'is-vesper-near',
+      !!(show && minsLeft != null && minsLeft <= 45 && !after && !wet)
+    );
   }
 
   function paintNowGo() {
@@ -248,9 +298,9 @@ export function createWalk({
       });
   }
 
-  function iterFromQuery() {
+  function iterFromQuery(): IterKey {
     const key = new URLSearchParams(location.search).get('iter');
-    return ITERS[key] ? key : '2h';
+    return key && key in ITERS ? (key as IterKey) : '2h';
   }
   function walkSearch() {
     const next = new URLSearchParams();
@@ -284,8 +334,8 @@ export function createWalk({
         }
         return;
       }
-    } catch (err) {
-      if (err?.name === 'AbortError') return;
+    } catch (err: unknown) {
+      if (err instanceof Error && err.name === 'AbortError') return;
     }
     try {
       await navigator.clipboard.writeText(url);
@@ -310,18 +360,10 @@ export function createWalk({
       tip.textContent = '';
     }
   }
-  function focusStop(place) {
+  function focusStop(place: string | null) {
     if (!place) return;
     clearPlanFocus();
-    const stopMap = {
-      square: 'square',
-      hall: 'hall',
-      basilica: 'basilica',
-      walls: 'walls',
-      synagogue: 'suburb',
-      spa: 'spa',
-    };
-    const stop = stopMap[place] || place;
+    const stop = STOP_MAP[place] || place;
     $$('#plan [data-stop]').forEach((g) => {
       const on = g.getAttribute('data-place') === place || g.getAttribute('data-stop') === stop;
       g.classList.toggle('is-focus', on);
@@ -329,14 +371,14 @@ export function createWalk({
     $$('#stops li').forEach((li) => {
       li.classList.toggle('is-focus', li.getAttribute('data-place') === place);
     });
-    const mins = STOP_MINS[place] || STOP_MINS[stop] || 10;
+    const mins = STOP_MINS[place] ?? STOP_MINS[stop] ?? 10;
     const tip = $('#plan-tip');
     if (tip) {
       tip.hidden = false;
       tip.textContent = fmt(ui('planTip'), { m: String(mins) });
     }
   }
-  function setIter(key) {
+  function setIter(key: IterKey) {
     setIterKey(key);
     const data = iterData(key);
     const path = $('#plan-path');
@@ -345,14 +387,16 @@ export function createWalk({
     if (path) path.setAttribute('d', data.path);
     if (cap) cap.textContent = data.cap;
     $$('#plan [data-stop]').forEach((g) => {
-      g.classList.toggle('is-off', data.on.indexOf(g.getAttribute('data-stop')) === -1);
+      const stopId = g.getAttribute('data-stop');
+      g.classList.toggle('is-off', stopId ? data.on.indexOf(stopId) === -1 : true);
     });
     clearPlanFocus();
     if (list) {
       list.innerHTML = data.stops
-        .map((s) => {
+        .map((s: IterRouteData['stops'][number]) => {
           const place = s[2] || '';
-          const mins = place ? STOP_MINS[place] || STOP_MINS[place === 'synagogue' ? 'suburb' : place] || 10 : '';
+          const minsKey = place === 'synagogue' ? 'suburb' : place;
+          const mins = place ? (STOP_MINS[place] ?? STOP_MINS[minsKey] ?? 10) : '';
           const minBit = mins ? `<i class="stop-mins">${mins}′</i>` : '';
           return `<li${place ? ` data-place="${place}" data-cursor` : ''} class="stop-row">
             <button type="button" class="stop-check" data-check="${place || ''}" aria-pressed="false" title="${ui('stopCheck')}"></button>
@@ -361,15 +405,15 @@ export function createWalk({
         })
         .join('');
       $$('#stops [data-place]').forEach((el) => {
-        el.addEventListener('click', (ev) => {
+        el.addEventListener('click', (ev: MouseEvent) => {
           if ((ev.target as HTMLElement)?.closest?.('[data-check]')) return;
           const place = el.getAttribute('data-place');
           focusStop(place);
-          openSheet(place);
+          if (place) openSheet(place);
         });
       });
       $$('#stops [data-check]').forEach((btn) => {
-        btn.addEventListener('click', (ev) => {
+        btn.addEventListener('click', (ev: MouseEvent) => {
           ev.stopPropagation();
           const place = btn.getAttribute('data-check');
           if (!place) return;
@@ -407,15 +451,8 @@ export function createWalk({
     syncWalkQuery();
   }
 
-  function markHereStop(zoneId) {
-    const map = {
-      forum: 'square',
-      basilica: 'basilica',
-      walls: 'walls',
-      suburb: 'synagogue',
-      spa: 'spa',
-    };
-    const place = map[zoneId];
+  function markHereStop(zoneId: ZoneId | string) {
+    const place = HERE_ZONE_MAP[zoneId as ZoneId];
     if (!place) return;
     $$('#stops [data-place]').forEach((li) => {
       li.classList.toggle('is-here', li.getAttribute('data-place') === place);

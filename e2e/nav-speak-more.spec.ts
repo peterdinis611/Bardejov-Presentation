@@ -43,7 +43,7 @@ test('every chapter has its own long spoken copy', async ({ page }) => {
         return t !== before && t.length > 220 ? t : '';
       })
       .not.toEqual('');
-    texts.push((await lastSpoken(page)).text);
+    texts.push((await lastSpoken(page))!.text);
   }
   expect(new Set(texts).size).toBe(CHAPTERS.length);
   expect(await playingId(page)).toBe('eternity');
@@ -57,7 +57,7 @@ test('keyboard Enter starts and Space stops a chapter', async ({ page }) => {
   await btn.focus();
   await btn.press('Enter');
   await expect(btn).toHaveClass(/is-on/);
-  expect((await lastSpoken(page)).text).toMatch(GATE_COPY.sk);
+  expect((await lastSpoken(page))!.text).toMatch(GATE_COPY.sk);
   await btn.press('Space');
   await expect(btn).not.toHaveClass(/is-on/);
   expect((await spoken(page)).length).toBe(1);
@@ -98,10 +98,18 @@ for (const lang of LANGS) {
       STOP_LABEL[lang]
     );
     const line = await lastSpoken(page);
-    expect(line.text).toMatch(GATE_COPY[lang]);
-    expect(line.lang.toLowerCase().startsWith(lang)).toBeTruthy();
-    const rates = { en: 0.9, cs: 0.88, hu: 0.85, uk: 0.86, sk: 0.87, pl: 0.87 };
-    expect(line.rate).toBe(rates[lang]);
+    expect(line).not.toBeNull();
+    expect(line!.text).toMatch(GATE_COPY[lang]);
+    expect(line!.lang.toLowerCase().startsWith(lang)).toBeTruthy();
+    const rates: Record<(typeof LANGS)[number], number> = {
+      en: 0.9,
+      cs: 0.88,
+      hu: 0.85,
+      uk: 0.86,
+      sk: 0.87,
+      pl: 0.87,
+    };
+    expect(line!.rate).toBe(rates[lang]);
   });
 }
 
@@ -112,7 +120,7 @@ test('voices arriving late still start the chapter', async ({ page }) => {
   await expect(page.locator('.nav-speak[data-speak="lessons"]')).not.toHaveClass(/is-on/);
   await page.evaluate(() => window.__ttsReadyVoices?.());
   await expect(page.locator('.nav-speak[data-speak="lessons"]')).toHaveClass(/is-on/);
-  expect((await lastSpoken(page)).text.length).toBeGreaterThan(220);
+  expect((await lastSpoken(page))!.text.length).toBeGreaterThan(220);
 });
 
 test('missing speechSynthesis does not throw', async ({ page }) => {
@@ -144,5 +152,5 @@ test('chapter play ends the dusk tour when WebGL is up', async ({ page }) => {
   await expect(page.locator('html')).not.toHaveClass(/is-tour/);
   await expect(page.locator('#tour')).toBeHidden();
   await expect(page.locator('.nav-speak[data-speak="gate"]')).toHaveClass(/is-on/);
-  expect((await lastSpoken(page)).text).toMatch(GATE_COPY.sk);
+  expect((await lastSpoken(page))!.text).toMatch(GATE_COPY.sk);
 });

@@ -1,4 +1,83 @@
 /* Bardejov — dusk town in Three.js */
+import type {
+  BufferGeometry,
+  CanvasTexture,
+  CatmullRomCurve3,
+  CircleGeometry,
+  DirectionalLight,
+  FogExp2,
+  Group,
+  HemisphereLight,
+  Mesh,
+  MeshBasicMaterial,
+  Object3D,
+  PerspectiveCamera,
+  PointLight,
+  Points,
+  PointsMaterial,
+  Raycaster,
+  Scene,
+  Vector2,
+  Vector3,
+  WebGLRenderer,
+  Wrapping,
+} from 'three';
+import type { CamPose, ThreeModule } from './types';
+
+type TxOpts = {
+  wrap?: Wrapping;
+  aniso?: number;
+  repeat?: [number, number];
+};
+
+type TownRig = {
+  prog: number;
+  smooth: number;
+  mx: number;
+  my: number;
+  tmx: number;
+  tmy: number;
+  intro: number;
+};
+
+export type CreateTownParams = {
+  THREE: ThreeModule;
+  canvas: HTMLCanvasElement;
+  MOBILE: boolean;
+  REDUCE: boolean;
+  vpW: () => number;
+  vpH: () => number;
+  clamp: (v: number, a: number, b: number) => number;
+  lerp: (a: number, b: number, t: number) => number;
+  CAM: CamPose[];
+  setLoad: (n: number) => void;
+  RIG: TownRig;
+};
+
+type BasicMesh = Mesh<BufferGeometry, MeshBasicMaterial>;
+
+type PickableMesh = Mesh & {
+  userData: { place?: string };
+};
+
+type SmokeState = { mesh: BasicMesh; baseY: number; phase: number; speed: number };
+type BirdState = { mesh: BasicMesh; t: number; speed: number; amp: number; y: number; z: number };
+
+export type TownApi = {
+  readonly renderer: WebGLRenderer;
+  readonly scene: Scene;
+  readonly camera: PerspectiveCamera;
+  readonly lanterns: PointLight[];
+  readonly moon: Mesh;
+  readonly curveP: CatmullRomCurve3;
+  readonly curveT: CatmullRomCurve3;
+  applyCam: (u: number) => void;
+  tick: (now: number) => void;
+  setAfterDusk: (on: boolean) => void;
+  setWeather: (code: number) => void;
+  pickAt: (clientX: number, clientY: number) => string | null;
+};
+
 export function createTown({
   THREE,
   canvas,
@@ -11,33 +90,46 @@ export function createTown({
   CAM,
   setLoad,
   RIG,
-}: any) {
-  let renderer,
-    scene,
-    camera,
-    town,
-    lanterns = [];
-  let moon, moonGlow, wordMesh, sun, fill, hemi;
-  let curveP, curveT;
-  let stars, embers, birds, mist, rain;
+}: CreateTownParams): TownApi {
+  let renderer!: WebGLRenderer;
+  let scene!: Scene;
+  let camera!: PerspectiveCamera;
+  let town!: Group;
+  const lanterns: PointLight[] = [];
+  let moon!: Mesh<CircleGeometry, MeshBasicMaterial>;
+  let moonGlow!: Mesh<CircleGeometry, MeshBasicMaterial>;
+  let wordMesh!: BasicMesh;
+  let sun!: DirectionalLight;
+  let fill!: DirectionalLight;
+  let hemi!: HemisphereLight;
+  let curveP!: CatmullRomCurve3;
+  let curveT!: CatmullRomCurve3;
+  let fog!: FogExp2;
+  let stars: Points<BufferGeometry, PointsMaterial> | undefined;
+  let embers: Points<BufferGeometry, PointsMaterial> | undefined;
+  let birds: Group | undefined;
+  let mist: Group | undefined;
+  let rain: Points<BufferGeometry, PointsMaterial> | undefined;
   let afterDusk = false;
   let wxCode = 0;
   let winterSky = false;
-  const pickables: any[] = [];
-  let raycaster: any = null;
-  let pointer = null;
+  const pickables: PickableMesh[] = [];
+  let raycaster: Raycaster | null = null;
+  let pointer: Vector2 | null = null;
   const rainState = { pos: null as Float32Array | null, vel: null as Float32Array | null };
   const emberState = { pos: null as Float32Array | null, vel: null as Float32Array | null };
-  const smokeState: { mesh: any; baseY: number; phase: number; speed: number }[] = [];
-  const birdState: { mesh: any; t: number; speed: number; amp: number; y: number; z: number }[] = [];
+  const smokeState: SmokeState[] = [];
+  const birdState: BirdState[] = [];
 
-  function cvs(w, h) {
+  function cvs(w: number, h: number): { c: HTMLCanvasElement; x: CanvasRenderingContext2D } {
     const c = document.createElement('canvas');
     c.width = w;
     c.height = h;
-    return { c, x: c.getContext('2d') };
+    const ctx = c.getContext('2d');
+    if (!ctx) throw new Error('2d context unavailable');
+    return { c, x: ctx };
   }
-  function tx(el, o) {
+  function tx(el: CanvasImageSource, o?: TxOpts): CanvasTexture<CanvasImageSource> {
     o = o || {};
     const t = new THREE.CanvasTexture(el);
     t.wrapS = t.wrapT = o.wrap || THREE.RepeatWrapping;
@@ -65,7 +157,7 @@ export function createTown({
     }
     return c;
   }
-  function texPlaster(r, g, b) {
+  function texPlaster(r: number, g: number, b: number): HTMLCanvasElement {
     const { c, x } = cvs(256, 256);
     x.fillStyle = `rgb(${r},${g},${b})`;
     x.fillRect(0, 0, 256, 256);
@@ -136,7 +228,7 @@ export function createTown({
     return c;
   }
 
-  function gableRoof(w, d, h) {
+  function gableRoof(w: number, d: number, h: number): BufferGeometry {
     const geo = new THREE.BufferGeometry();
     const hw = w / 2,
       hd = d / 2;
@@ -190,7 +282,15 @@ export function createTown({
     return geo;
   }
 
-  function windows(group, w, h, z, rows, cols, mat) {
+  function windows(
+    group: Group,
+    w: number,
+    h: number,
+    z: number,
+    rows: number,
+    cols: number,
+    mat: MeshBasicMaterial
+  ): void {
     const gw = w / (cols + 1);
     const gh = h / (rows + 1.2);
     for (let r = 0; r < rows; r++) {
@@ -203,8 +303,16 @@ export function createTown({
     }
   }
 
-  let roofTex;
-  function house(x, z, rot, w, d, stories, plaster) {
+  let roofTex!: CanvasTexture<CanvasImageSource>;
+  function house(
+    x: number,
+    z: number,
+    rot: number,
+    w: number,
+    d: number,
+    stories: number,
+    plaster: HTMLCanvasElement
+  ): Group {
     const g = new THREE.Group();
     const h = 1.05 + stories * 1.05;
     const wall = new THREE.MeshStandardMaterial({
@@ -245,7 +353,16 @@ export function createTown({
     return g;
   }
 
-  function rowHouses(parent, axis, start, step, count, zOrX, toward, plasterFns) {
+  function rowHouses(
+    parent: Group,
+    axis: 'x' | 'z',
+    start: number,
+    step: number,
+    count: number,
+    zOrX: number,
+    toward: number,
+    plasterFns: HTMLCanvasElement[]
+  ): void {
     for (let i = 0; i < count; i++) {
       const w = 1.35 + Math.random() * 0.7;
       const d = 1.7 + Math.random() * 0.5;
@@ -265,7 +382,12 @@ export function createTown({
     }
   }
 
-  function basilica(parent, plaster, roofC, brickC) {
+  function basilica(
+    parent: Group,
+    plaster: HTMLCanvasElement,
+    roofC: HTMLCanvasElement,
+    brickC: HTMLCanvasElement
+  ): void {
     const g = new THREE.Group();
     const stone = new THREE.MeshStandardMaterial({
       map: tx(plaster, { repeat: [2.4, 2] }),
@@ -332,7 +454,7 @@ export function createTown({
     parent.add(g);
   }
 
-  function townHall(parent, plaster, roofC) {
+  function townHall(parent: Group, plaster: HTMLCanvasElement, roofC: HTMLCanvasElement): void {
     const g = new THREE.Group();
     const wall = new THREE.MeshStandardMaterial({
       map: tx(plaster, { repeat: [1.6, 1.4] }),
@@ -385,7 +507,7 @@ export function createTown({
     parent.add(g);
   }
 
-  function walls(parent, brickC) {
+  function walls(parent: Group, brickC: HTMLCanvasElement): void {
     const brick = new THREE.MeshStandardMaterial({
       map: tx(brickC, { repeat: [8, 1.4] }),
       roughness: 0.92,
@@ -416,7 +538,7 @@ export function createTown({
     });
   }
 
-  function lantern(parent, x, z) {
+  function lantern(parent: Group, x: number, z: number): void {
     const g = new THREE.Group();
     const iron = new THREE.MeshStandardMaterial({
       color: 0x1a140e,
@@ -455,7 +577,7 @@ export function createTown({
     parent.add(g);
   }
 
-  function well(parent) {
+  function well(parent: Group): void {
     const g = new THREE.Group();
     const stone = new THREE.MeshStandardMaterial({ color: 0x6a5a4a, roughness: 0.9 });
     const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.95, 0.55, 16), stone);
@@ -469,7 +591,11 @@ export function createTown({
     water.rotation.x = -Math.PI / 2;
     water.position.y = 0.42;
     g.add(water);
-    const iron = new THREE.MeshStandardMaterial({ color: 0x1a140e, metalness: 0.5, roughness: 0.45 });
+    const iron = new THREE.MeshStandardMaterial({
+      color: 0x1a140e,
+      metalness: 0.5,
+      roughness: 0.45,
+    });
     const arch = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.04, 6, 20, Math.PI), iron);
     arch.rotation.y = Math.PI / 2;
     arch.position.y = 1.05;
@@ -484,7 +610,7 @@ export function createTown({
     parent.add(g);
   }
 
-  function stalls(parent, plaster) {
+  function stalls(parent: Group, plaster: HTMLCanvasElement): void {
     const cloth = new THREE.MeshStandardMaterial({
       color: 0x8a2a18,
       roughness: 0.85,
@@ -517,7 +643,7 @@ export function createTown({
     });
   }
 
-  function addSmoke(parent, x, y, z) {
+  function addSmoke(parent: Object3D, x: number, y: number, z: number): void {
     const mat = new THREE.MeshBasicMaterial({
       map: tx(texSmoke(), { wrap: THREE.ClampToEdgeWrapping }),
       transparent: true,
@@ -526,7 +652,7 @@ export function createTown({
       fog: true,
       side: THREE.DoubleSide,
     });
-    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 1.4), mat);
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 1.4), mat) as BasicMesh;
     mesh.position.set(x, y, z);
     parent.add(mesh);
     smokeState.push({
@@ -591,7 +717,7 @@ export function createTown({
     scene.add(embers);
   }
 
-  function resetEmber(pos, vel, i, scatter) {
+  function resetEmber(pos: Float32Array, vel: Float32Array, i: number, scatter: boolean): void {
     const lx = (Math.random() - 0.5) * 10;
     const lz = (Math.random() - 0.5) * 18 - 2;
     pos[i * 3] = lx;
@@ -611,7 +737,7 @@ export function createTown({
       wing.position.set(-40 + Math.random() * 20, 9 + Math.random() * 5, -18 - Math.random() * 12);
       birds.add(wing);
       birdState.push({
-        mesh: wing,
+        mesh: wing as BasicMesh,
         t: Math.random() * Math.PI * 2,
         speed: 0.35 + Math.random() * 0.4,
         amp: 0.4 + Math.random() * 0.5,
@@ -641,7 +767,7 @@ export function createTown({
     town.add(mist);
   }
 
-  function wordmark(parent) {
+  function wordmark(parent: Group): void {
     const { c, x } = cvs(2048, 320);
     x.clearRect(0, 0, 2048, 320);
     x.font = '600 210px "Cormorant Garamond", Palatino, serif';
@@ -658,7 +784,7 @@ export function createTown({
       depthWrite: false,
       fog: false,
     });
-    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(22, 3.4), mat);
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(22, 3.4), mat) as BasicMesh;
     mesh.position.set(0, 0.04, 6.2);
     mesh.rotation.x = -Math.PI / 2;
     parent.add(mesh);
@@ -846,7 +972,7 @@ export function createTown({
 
     canvas.addEventListener(
       'webglcontextlost',
-      (e) => {
+      (e: Event) => {
         e.preventDefault();
         document.body.classList.add('no-webgl');
       },
@@ -855,7 +981,8 @@ export function createTown({
 
     scene = new THREE.Scene();
     scene.background = new THREE.Color(0x120c09);
-    scene.fog = new THREE.FogExp2(0x140e0b, 0.036);
+    fog = new THREE.FogExp2(0x140e0b, 0.036);
+    scene.fog = fog;
 
     camera = new THREE.PerspectiveCamera(36, vpW() / vpH(), 0.25, 180);
 
@@ -904,21 +1031,24 @@ export function createTown({
     );
   }
 
-  let _p, _t;
-  function applyCam(u) {
+  let _p: Vector3 | undefined;
+  let _t: Vector3 | undefined;
+  function applyCam(u: number): void {
     if (!THREE || !curveP || !camera) return;
     if (!_p) {
       _p = new THREE.Vector3();
       _t = new THREE.Vector3();
     }
+    const p = _p!;
+    const look = _t!;
     const n = CAM.length - 1;
     const t = clamp(u / n, 0, 1);
-    curveP.getPoint(t, _p);
-    curveT.getPoint(t, _t);
-    _p.x += RIG.mx * 0.55;
-    _p.y += RIG.my * 0.25;
-    camera.position.copy(_p);
-    camera.lookAt(_t);
+    curveP.getPoint(t, p);
+    curveT.getPoint(t, look);
+    p.x += RIG.mx * 0.55;
+    p.y += RIG.my * 0.25;
+    camera.position.copy(p);
+    camera.lookAt(look);
     const i = clamp(u, 0, n);
     const a = CAM[Math.floor(i)];
     const b = CAM[Math.min(n, Math.ceil(i))];
@@ -928,53 +1058,54 @@ export function createTown({
     if (wordMesh) wordMesh.material.opacity = clamp(1.05 - u * 0.55, 0.08, 0.9);
   }
 
-  function isWet(code) {
+  function isWet(code: number | null | undefined): boolean {
     if (code == null) return false;
     return (code >= 51 && code <= 67) || (code >= 71 && code <= 77) || code >= 80;
   }
-  function isFoggy(code) {
+  function isFoggy(code: number | null | undefined): boolean {
     return code != null && code >= 45 && code <= 48;
   }
 
   function applySeason() {
-    if (!scene?.fog) return;
+    if (!fog) return;
     if (winterSky) {
       if (moon) moon.material.color.set(afterDusk ? 0xc8d0e0 : 0xd8c8b8);
       if (moonGlow) {
         moonGlow.material.color.set(0x8899aa);
         moonGlow.material.opacity = afterDusk ? 0.22 : 0.12;
       }
-      scene.fog.color.set(afterDusk ? 0x0c1014 : 0x12161a);
+      fog.color.set(afterDusk ? 0x0c1014 : 0x12161a);
     }
   }
 
-  function setWeather(code) {
+  function setWeather(code: number): void {
     wxCode = code | 0;
-    if (!scene?.fog) return;
+    if (!fog) return;
     const wet = isWet(wxCode);
     const foggy = isFoggy(wxCode);
     let dens = afterDusk ? 0.048 : 0.036;
     if (foggy) dens += 0.022;
     if (wet) dens += 0.012;
     if (winterSky) dens += 0.006;
-    scene.fog.density = dens;
+    fog.density = dens;
     if (rain) {
       rain.visible = wet;
       rain.material.opacity = wet ? (afterDusk ? 0.45 : 0.35) : 0;
     }
     if (mist) {
-      mist.children.forEach((m) => {
+      mist.children.forEach((child) => {
+        const m = child as BasicMesh;
         m.material.opacity = foggy || wet ? 0.48 : afterDusk ? 0.4 : 0.26;
       });
     }
   }
 
-  function setAfterDusk(on) {
+  function setAfterDusk(on: boolean): void {
     afterDusk = !!on;
-    if (!renderer || !scene) return;
+    if (!renderer || !fog) return;
     if (afterDusk) {
-      scene.fog.density = 0.048;
-      scene.fog.color.set(winterSky ? 0x0c1014 : 0x0e0a08);
+      fog.density = 0.048;
+      fog.color.set(winterSky ? 0x0c1014 : 0x0e0a08);
       renderer.toneMappingExposure = winterSky ? 0.68 : 0.72;
       if (hemi) hemi.intensity = 0.32;
       if (sun) sun.intensity = 0.45;
@@ -986,8 +1117,8 @@ export function createTown({
         moonGlow.material.opacity = 0.28;
       }
     } else {
-      scene.fog.density = 0.036;
-      scene.fog.color.set(winterSky ? 0x12161a : 0x140e0b);
+      fog.density = 0.036;
+      fog.color.set(winterSky ? 0x12161a : 0x140e0b);
       renderer.toneMappingExposure = 0.88;
       if (hemi) hemi.intensity = 0.55;
       if (sun) sun.intensity = 0.85;
@@ -1003,21 +1134,24 @@ export function createTown({
     applySeason();
   }
 
-  function pickAt(clientX, clientY) {
+  function pickAt(clientX: number, clientY: number): string | null {
     if (!THREE || !camera || !renderer || !pickables.length) return null;
     if (!raycaster) {
       raycaster = new THREE.Raycaster();
       pointer = new THREE.Vector2();
     }
+    const ptr = pointer;
+    if (!ptr) return null;
     const rect = canvas.getBoundingClientRect();
-    pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
-    pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
-    raycaster.setFromCamera(pointer, camera);
+    ptr.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+    ptr.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+    raycaster.setFromCamera(ptr, camera);
     const hits = raycaster.intersectObjects(pickables, false);
-    return hits[0]?.object?.userData?.place || null;
+    const place = hits[0]?.object?.userData?.place;
+    return typeof place === 'string' ? place : null;
   }
 
-  function tick(now) {
+  function tick(now: number): void {
     const t = now * 0.001;
     lanterns.forEach((l, i) => {
       const base = afterDusk ? 1.35 : 0.95;
@@ -1033,8 +1167,7 @@ export function createTown({
 
     if (stars) {
       stars.rotation.y = now * 0.000015;
-      stars.material.opacity =
-        (afterDusk ? 0.85 : 0.55) * (0.88 + Math.sin(now * 0.0012) * 0.12);
+      stars.material.opacity = (afterDusk ? 0.85 : 0.55) * (0.88 + Math.sin(now * 0.0012) * 0.12);
     }
 
     if (embers && emberState.pos && emberState.vel) {
@@ -1074,7 +1207,8 @@ export function createTown({
     });
 
     if (mist && !isFoggy(wxCode) && !isWet(wxCode)) {
-      mist.children.forEach((m, i) => {
+      mist.children.forEach((child, i) => {
+        const m = child as BasicMesh;
         m.position.x = Math.sin(t * 0.08 + i) * 1.2 + (i - 1.5) * 8;
         m.material.opacity = (afterDusk ? 0.4 : 0.26) * (0.85 + Math.sin(t * 0.3 + i) * 0.15);
       });
@@ -1130,5 +1264,5 @@ export function createTown({
     setAfterDusk,
     setWeather,
     pickAt,
-  };
+  } satisfies TownApi;
 }

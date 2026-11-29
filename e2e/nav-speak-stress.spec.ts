@@ -26,7 +26,7 @@ test.describe('chapter speech stress', () => {
       ({ ids, rounds: n }) => {
         for (let i = 0; i < n; i++) {
           const id = ids[i % ids.length];
-          document.querySelector(`.nav-speak[data-speak="${id}"]`)?.click();
+          (document.querySelector(`.nav-speak[data-speak="${id}"]`) as HTMLElement | null)?.click();
         }
       },
       { ids: CHAPTERS, rounds }
@@ -46,7 +46,8 @@ test.describe('chapter speech stress', () => {
 
     const clicks = 50;
     await page.evaluate((n) => {
-      const btn = document.querySelector('.nav-speak[data-speak="gate"]');
+      const btn = document.querySelector('.nav-speak[data-speak="gate"]') as HTMLElement | null;
+      if (!btn) throw new Error('missing gate speak button');
       for (let i = 0; i < n; i++) btn.click();
     }, clicks);
 
@@ -76,7 +77,9 @@ test.describe('chapter speech stress', () => {
       ({ langs, rounds: n }) => {
         for (let i = 0; i < n; i++) {
           for (const lang of langs) {
-            document.querySelector(`#lingua-list [data-lang="${lang}"]`)?.click();
+            (
+              document.querySelector(`#lingua-list [data-lang="${lang}"]`) as HTMLElement | null
+            )?.click();
           }
         }
       },
@@ -85,11 +88,9 @@ test.describe('chapter speech stress', () => {
 
     await expect.poll(async () => playingId(page)).toBe('gate');
     await expect(page.locator('.nav-speak.is-on')).toHaveCount(1);
-    await expect
-      .poll(async () => (await lastSpoken(page))?.text || '')
-      .toMatch(GATE_COPY.uk);
+    await expect.poll(async () => (await lastSpoken(page))?.text || '').toMatch(GATE_COPY.uk);
     const line = await lastSpoken(page);
-    expect(line.lang.toLowerCase().startsWith('uk')).toBeTruthy();
+    expect(line!.lang.toLowerCase().startsWith('uk')).toBeTruthy();
     expect(errors).toEqual([]);
   });
 
@@ -98,12 +99,12 @@ test.describe('chapter speech stress', () => {
     await openSite(page);
     await page.evaluate((ids) => {
       ids.forEach((id) => {
-        document.querySelector(`.nav-speak[data-speak="${id}"]`)?.click();
+        (document.querySelector(`.nav-speak[data-speak="${id}"]`) as HTMLElement | null)?.click();
       });
     }, CHAPTERS);
     await expect.poll(async () => playingId(page)).toBe(CHAPTERS[CHAPTERS.length - 1]);
     await expect(page.locator('.nav-speak.is-on')).toHaveCount(1);
-    expect((await lastSpoken(page)).text.length).toBeGreaterThan(220);
+    expect((await lastSpoken(page))!.text.length).toBeGreaterThan(220);
   });
 
   test('viewport thrash while switching chapters does not throw', async ({ page }) => {
@@ -132,12 +133,17 @@ test.describe('chapter speech stress', () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await openSite(page);
     await page.evaluate((ids) => {
-      const burger = document.querySelector('.nav-burger');
+      const burger = document.querySelector('.nav-burger') as HTMLElement | null;
       const nav = document.getElementById('nav');
+      if (!burger || !nav) throw new Error('missing mobile nav chrome');
       for (let i = 0; i < ids.length * 2; i++) {
         burger.click();
         if (!nav.classList.contains('menu-open')) throw new Error('menu did not open');
-        document.querySelector(`.nav-speak[data-speak="${ids[i % ids.length]}"]`)?.click();
+        (
+          document.querySelector(
+            `.nav-speak[data-speak="${ids[i % ids.length]}"]`
+          ) as HTMLElement | null
+        )?.click();
         if (nav.classList.contains('menu-open')) throw new Error('menu stayed open');
       }
     }, CHAPTERS);

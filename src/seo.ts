@@ -1,6 +1,8 @@
 /** Head, hreflang and JSON-LD for the dusk walk. */
 
-export const OG_LOCALE = {
+import type { LangId, LocalePack, MetaPack } from './types';
+
+export const OG_LOCALE: Record<LangId, string> = {
   sk: 'sk_SK',
   cs: 'cs_CZ',
   en: 'en_GB',
@@ -9,9 +11,9 @@ export const OG_LOCALE = {
   uk: 'uk_UA',
 };
 
-export const LANG_IDS = ['sk', 'cs', 'en', 'pl', 'hu', 'uk'];
+export const LANG_IDS: LangId[] = ['sk', 'cs', 'en', 'pl', 'hu', 'uk'];
 
-const WIKI = {
+const WIKI: Record<LangId, string> = {
   sk: 'https://sk.wikipedia.org/wiki/Bardejov',
   cs: 'https://cs.wikipedia.org/wiki/Bardejov',
   en: 'https://en.wikipedia.org/wiki/Bardejov',
@@ -39,24 +41,24 @@ export const SITEMAP_IMAGES = [
   { file: 'spa.jpg', title: 'Bardejovské Kúpele' },
 ];
 
-export function withSlash(site) {
+export function withSlash(site: string) {
   if (!site || site === '/') return '/';
   return site.endsWith('/') ? site : `${site}/`;
 }
 
-export function langUrl(site, id) {
+export function langUrl(site: string, id: string) {
   const root = withSlash(site);
   if (!id || id === 'sk') return root;
   return root === '/' ? `/${id}` : `${root}${id}`;
 }
 
-export function langFromPathname(pathname) {
+export function langFromPathname(pathname: string): LangId | '' {
   const parts = String(pathname || '')
     .replace(/\/+$/, '')
     .split('/')
     .filter(Boolean);
   const last = parts[parts.length - 1] || '';
-  if (last && last !== 'sk' && LANG_IDS.includes(last)) return last;
+  if (last && last !== 'sk' && (LANG_IDS as string[]).includes(last)) return last as LangId;
   return '';
 }
 
@@ -74,19 +76,19 @@ export function buildJsonLd({
 }: {
   site: string;
   pageUrl: string;
-  lang?: string;
+  lang?: LangId;
   htmlLang?: string;
-  meta?: any;
-  faq?: any[];
-  chapters?: any[];
-  altars?: any[];
+  meta?: MetaPack;
+  faq?: { q: string; a: string }[];
+  chapters?: { id: string; name: string }[];
+  altars?: { name: string; year?: string }[];
   altarTitle?: string;
   tripName?: string;
 }) {
   const root = withSlash(site);
   const img = `${root}assets/square.jpg`;
   const names = meta.places || [];
-  const places = names.map((name, i) => {
+  const places = names.map((name: string, i: number) => {
     const geo = PLACE_GEO[i] || PLACE_GEO[0];
     return {
       '@type': geo.type,
@@ -101,7 +103,7 @@ export function buildJsonLd({
     'https://www.bardejov.sk/',
     'https://www.openstreetmap.org/#map=16/49.2944/21.2758',
   ];
-  const graph: any[] = [
+  const graph: Record<string, unknown>[] = [
     {
       '@type': 'WebSite',
       '@id': `${root}#website`,
@@ -208,7 +210,7 @@ export function buildJsonLd({
       touristType: ['Cultural tourism', 'Heritage tourism'],
       itinerary: {
         '@type': 'ItemList',
-        itemListElement: names.map((name, i) => ({
+        itemListElement: names.map((name: string, i: number) => ({
           '@type': 'ListItem',
           position: i + 1,
           item: { '@type': 'Place', name },
@@ -222,10 +224,10 @@ export function buildJsonLd({
       '@id': `${root}#altars`,
       name: altarTitle || undefined,
       numberOfItems: altars.length,
-      itemListElement: altars.map((name, i) => ({
+      itemListElement: altars.map((altar, i) => ({
         '@type': 'ListItem',
         position: i + 1,
-        name,
+        name: altar.name,
       })),
     });
   }
@@ -235,10 +237,10 @@ export function buildJsonLd({
   };
 }
 
-export function jsonLdFromPack(site: string, lang: string, pack: any, htmlLang?: string) {
+export function jsonLdFromPack(site: string, lang: LangId, pack: LocalePack, htmlLang?: string) {
   const ui = pack.ui || {};
   const hours = pack.hours || {};
-  const meta: any = pack.meta || {};
+  const meta: MetaPack = pack.meta || {};
   const pageUrl = langUrl(site, lang);
   return buildJsonLd({
     site,
@@ -272,7 +274,9 @@ export function jsonLdFromPack(site: string, lang: string, pack: any, htmlLang?:
       ui.aNat,
       ui.aEras,
       ui.aSor,
-    ].filter(Boolean),
+    ]
+      .filter((name): name is string => Boolean(name))
+      .map((name) => ({ name })),
     tripName: ui.walkH,
     altarTitle: ui.altK,
   });
