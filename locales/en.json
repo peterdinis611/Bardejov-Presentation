@@ -235,6 +235,8 @@
     "sealTitle": "Seal of the day",
     "sealHint": "Cross the chapters — each leaves a seal.",
     "sealShare": "Share seals",
+    "sealClose": "Close seals",
+    "sealOpen": "Open seals",
     "sealCopied": "Seals copied",
     "sealToast": "Seal {lat}",
     "sealDone": "The day is sealed",
@@ -309,7 +311,16 @@
     "nowSuburb": "Go now: the suburb and synagogue — leave the tower.",
     "nowTower": "Go now: the tower while light lasts.",
     "nowHall": "Go now: the town hall museum is still open.",
-    "nowWalls": "Go now: the wall circuit while light holds."
+    "nowWalls": "Go now: the wall circuit while light holds.",
+    "sealCard": "Postcard",
+    "sealCardAria": "Save or send the day's postcard",
+    "sealCardSaved": "Postcard saved",
+    "sealHintHere": "On site, I am here stamps. At home, scroll still does.",
+    "nextStop": "Next {place} · {m} min",
+    "nextStopDone": "The day is walked",
+    "heroTowerOpen": "Last climb {t} · basilica open until {u}",
+    "heroTowerShut": "The tower is quiet · basilica open until {u}",
+    "heroBasShut": "The basilica is closed today"
   },
   "hints": [
     "Laying cat-head cobbles",

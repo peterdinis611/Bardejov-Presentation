@@ -10,6 +10,7 @@ import type {
   HemisphereLight,
   Mesh,
   MeshBasicMaterial,
+  MeshStandardMaterial,
   Object3D,
   PerspectiveCamera,
   PointLight,
@@ -96,6 +97,9 @@ export function createTown({
   let camera!: PerspectiveCamera;
   let town!: Group;
   const lanterns: PointLight[] = [];
+  const thresholds: PointLight[] = [];
+  let floorMat: MeshStandardMaterial | null = null;
+  let plazaMat: MeshStandardMaterial | null = null;
   let moon!: Mesh<CircleGeometry, MeshBasicMaterial>;
   let moonGlow!: Mesh<CircleGeometry, MeshBasicMaterial>;
   let wordMesh!: BasicMesh;
@@ -808,27 +812,23 @@ export function createTown({
     ];
     setLoad(22);
 
-    const floor = new THREE.Mesh(
-      new THREE.PlaneGeometry(90, 90),
-      new THREE.MeshStandardMaterial({
-        map: tx(cobble, { repeat: [18, 18], aniso: 16 }),
-        roughness: 0.95,
-        metalness: 0.02,
-        color: 0x6a5c50,
-      })
-    );
+    floorMat = new THREE.MeshStandardMaterial({
+      map: tx(cobble, { repeat: [18, 18], aniso: 16 }),
+      roughness: 0.95,
+      metalness: 0.02,
+      color: 0x6a5c50,
+    });
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(90, 90), floorMat);
     floor.rotation.x = -Math.PI / 2;
     floor.receiveShadow = true;
     town.add(floor);
 
-    const plaza = new THREE.Mesh(
-      new THREE.PlaneGeometry(12.6, 26),
-      new THREE.MeshStandardMaterial({
-        map: tx(cobble, { repeat: [4, 8], aniso: 16 }),
-        roughness: 0.9,
-        color: 0x7a6a58,
-      })
-    );
+    plazaMat = new THREE.MeshStandardMaterial({
+      map: tx(cobble, { repeat: [4, 8], aniso: 16 }),
+      roughness: 0.9,
+      color: 0x7a6a58,
+    });
+    const plaza = new THREE.Mesh(new THREE.PlaneGeometry(12.6, 26), plazaMat);
     plaza.rotation.x = -Math.PI / 2;
     plaza.position.set(0, 0.03, -2);
     plaza.receiveShadow = true;
@@ -861,6 +861,21 @@ export function createTown({
       [9.5, 5.5],
     ].forEach((p) => {
       lantern(town, p[0], p[1]);
+    });
+
+    /* Threshold lamps: hall, basilica porch, south gate, well — lit after dusk */
+    (
+      [
+        [0, 2.4, -1.2],
+        [0, 3.4, -8.2],
+        [0, 2.6, 12.6],
+        [1.6, 1.8, 2.4],
+      ] as [number, number, number][]
+    ).forEach(([x, y, z]) => {
+      const lamp = new THREE.PointLight(0xffc070, 0, 12, 2);
+      lamp.position.set(x, y, z);
+      town.add(lamp);
+      thresholds.push(lamp);
     });
 
     const moonGeo = new THREE.CircleGeometry(2.4, 32);
@@ -1130,6 +1145,12 @@ export function createTown({
         moonGlow.material.opacity = 0.18;
       }
     }
+    if (floorMat) floorMat.color.set(afterDusk ? 0x4c433a : 0x6a5c50);
+    if (plazaMat) plazaMat.color.set(afterDusk ? 0x5a4e42 : 0x7a6a58);
+    thresholds.forEach((l) => {
+      l.intensity = afterDusk ? 1.85 : 0;
+      l.distance = afterDusk ? 12.5 : 8;
+    });
     setWeather(wxCode);
     applySeason();
   }
@@ -1158,6 +1179,11 @@ export function createTown({
       l.intensity = base + Math.sin(now * 0.004 + i * 1.7) * (afterDusk ? 0.28 : 0.18);
       l.distance = afterDusk ? 9.2 : 7.5;
     });
+    if (afterDusk) {
+      thresholds.forEach((l, i) => {
+        l.intensity = 1.45 + Math.sin(now * 0.0034 + i * 1.3) * 0.22;
+      });
+    }
     if (moon) {
       moon.position.x = 8.5 + Math.sin(now * 0.00012) * 0.4;
       moon.position.y = 14.5 + Math.sin(now * 0.00009) * 0.15;

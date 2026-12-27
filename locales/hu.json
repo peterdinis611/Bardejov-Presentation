@@ -235,6 +235,8 @@
     "sealTitle": "A nap pecsétje",
     "sealHint": "Haladj a fejezeteken — mindegyik pecsétet hagy.",
     "sealShare": "Pecsét küldése",
+    "sealClose": "Pecsét bezárása",
+    "sealOpen": "Pecsét megnyitása",
     "sealCopied": "Pecsét a vágólapon",
     "sealToast": "Pecsét {lat}",
     "sealDone": "A nap lepecsételve",
@@ -309,7 +311,16 @@
     "nowSuburb": "Most: külváros és zsinagóga — a tornyot hagyjátok.",
     "nowTower": "Most: a torony, amíg világít.",
     "nowHall": "Most: a városháza múzeuma még fogad.",
-    "nowWalls": "Most: a fal körút, amíg tart a fény."
+    "nowWalls": "Most: a fal körút, amíg tart a fény.",
+    "sealCard": "Képeslap",
+    "sealCardAria": "A nap képeslapjának mentése vagy küldése",
+    "sealCardSaved": "Képeslap elmentve",
+    "sealHintHere": "A helyszínen az Itt vagyok pecsétel. Otthon a görgetés marad.",
+    "nextStop": "Tovább {place} · {m} perc",
+    "nextStopDone": "A nap bejárva",
+    "heroTowerOpen": "Utolsó feljutás {t} · a bazilika {u}-ig nyitva",
+    "heroTowerShut": "A torony már hallgat · a bazilika {u}-ig nyitva",
+    "heroBasShut": "A bazilika ma zárva"
   },
   "hints": [
     "Macskakövet rakok",

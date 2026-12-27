@@ -1,5 +1,6 @@
 /* Bardejov — day’s walk: lengths, weather, the ticket you send. */
 
+import { metersBetween } from './here';
 import type {
   DomQuery,
   DomQueryAll,
@@ -62,6 +63,17 @@ const HERE_ZONE_MAP: Partial<Record<ZoneId, string>> = {
   spa: 'spa',
 };
 
+const STOP_LL: Record<string, [number, number]> = {
+  square: [49.29442, 21.27575],
+  hall: [49.29452, 21.27568],
+  basilica: [49.29518, 21.27595],
+  walls: [49.29455, 21.27785],
+  synagogue: [49.29185, 21.27355],
+  spa: [49.32715, 21.2692],
+};
+
+const WALK_M_PER_MIN = 80;
+
 export type WalkDeps = {
   $: DomQuery;
   $$: DomQueryAll;
@@ -76,6 +88,8 @@ export type WalkDeps = {
   setWxSnap: (v: WxSnap) => void;
   openSheet: (id: string, compact?: boolean) => void;
   iterData: (key: IterKey) => IterRouteData;
+  getHereFix?: () => { lat: number; lon: number } | null;
+  onStopCheck?: () => void;
 };
 
 export function createWalk({
@@ -92,6 +106,8 @@ export function createWalk({
   setWxSnap,
   openSheet,
   iterData,
+  getHereFix,
+  onStopCheck,
 }: WalkDeps) {
   function hoursToday() {
     const h = pack().hours || fallbackPack().hours || {};
@@ -168,6 +184,7 @@ export function createWalk({
     paintLightCalendar();
     paintDuskMode();
     paintNowGo();
+    paintNextStop();
   }
   function isWet(code: number | undefined) {
     if (code == null) return false;
@@ -249,14 +266,57 @@ export function createWalk({
       el.textContent = line;
     });
   }
+  function paintNextStop() {
+    const nodes = $$('#next-stop, [data-next-stop]');
+    if (!nodes.length) return;
+    const fix = getHereFix?.() ?? null;
+    const stops = $$('#stops li[data-place]');
+    if (!fix || !stops.length) {
+      nodes.forEach((el) => {
+        el.hidden = true;
+        el.textContent = '';
+      });
+      return;
+    }
+    const next = stops.find((li) => !li.classList.contains('is-done'));
+    let line = '';
+    if (!next) line = ui('nextStopDone');
+    else {
+      const place = next.getAttribute('data-place') || '';
+      const ll = STOP_LL[place];
+      const name = (next.querySelector('b')?.textContent || place).trim();
+      const meters = ll ? metersBetween(fix.lat, fix.lon, ll[0], ll[1]) : 0;
+      const mins = Math.max(1, Math.round(meters / WALK_M_PER_MIN));
+      line = fmt(ui('nextStop'), { place: name, m: String(mins) });
+    }
+    nodes.forEach((el) => {
+      el.hidden = !line;
+      el.textContent = line;
+    });
+  }
   function paintLightCalendar() {
-    const el = $('#light-tower');
-    if (!el) return;
     const wx = pack().wx || fallbackPack().wx || {};
+    const hrs = hoursToday();
     const t = lastTowerTime();
-    const line = t ? fmt(wx.lightTower, { t }) : '';
-    el.hidden = !line;
-    el.textContent = line;
+    const ticket = t ? fmt(wx.lightTower, { t }) : '';
+    const ticketEl = $('#light-tower');
+    if (ticketEl) {
+      ticketEl.hidden = !ticket;
+      ticketEl.textContent = ticket;
+    }
+    const hero = $('#hero-light');
+    if (!hero) return;
+    const now = Date.now();
+    const basMs = parseClock(hrs.basUntil);
+    const towerMs = t ? parseClock(t) : null;
+    const basOpen = !!(basMs && now < basMs);
+    const towerOpen = !!(towerMs && now < towerMs);
+    let line = '';
+    if (!basOpen) line = ui('heroBasShut');
+    else if (towerOpen && t) line = fmt(ui('heroTowerOpen'), { t, u: hrs.basUntil });
+    else line = fmt(ui('heroTowerShut'), { u: hrs.basUntil });
+    hero.hidden = !line;
+    hero.textContent = line;
   }
   function paintDuskMode() {
     const wxSnap = getWxSnap();
@@ -425,6 +485,8 @@ export function createWalk({
             raw[`${getIterKey()}:${place}`] = !on;
             sessionStorage.setItem('bv-stops', JSON.stringify(raw));
           } catch {}
+          paintNextStop();
+          if (!on) onStopCheck?.();
         });
         try {
           const raw = JSON.parse(sessionStorage.getItem('bv-stops') || '{}');
@@ -448,6 +510,7 @@ export function createWalk({
     }
     const hear = $('#iter-hear');
     if (hear && !hear.classList.contains('is-on')) hear.textContent = ui('hearIter');
+    paintNextStop();
     syncWalkQuery();
   }
 
@@ -457,6 +520,7 @@ export function createWalk({
     $$('#stops [data-place]').forEach((li) => {
       li.classList.toggle('is-here', li.getAttribute('data-place') === place);
     });
+    paintNextStop();
   }
 
   return {
@@ -465,6 +529,7 @@ export function createWalk({
     paintDuskHint,
     paintDuskMode,
     paintNowGo,
+    paintNextStop,
     paintVesperBar,
     loadWeather,
     iterFromQuery,

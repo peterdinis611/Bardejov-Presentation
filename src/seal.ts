@@ -1,5 +1,9 @@
 /* Collect Latin seals as the visitor crosses chapters — one dusk path, stamped. */
 
+import { LANGS } from './lang';
+import { canvasBlob, downloadBlob, drawPostcard } from './postcard';
+import type { LangId } from './types';
+
 export const SEAL_ORDER = [
   'forum',
   'moenia',
@@ -12,6 +16,7 @@ export const SEAL_ORDER = [
 export type SealId = (typeof SEAL_ORDER)[number];
 
 const STORE = 'bv-seals';
+const SHUT = 'bv-seals-shut';
 const LAT: Record<SealId, string> = {
   forum: 'FORUM',
   moenia: 'MOENIA',
@@ -49,9 +54,9 @@ function loadSet(): Set<SealId> {
   try {
     const raw = sessionStorage.getItem(STORE);
     if (!raw) return new Set();
-    const arr = JSON.parse(raw);
+    const arr = JSON.parse(raw) as unknown;
     if (!Array.isArray(arr)) return new Set();
-    return new Set(arr.filter((id): id is SealId => SEAL_ORDER.includes(id)));
+    return new Set(arr.filter((id): id is SealId => SEAL_ORDER.includes(id as SealId)));
   } catch {
     return new Set();
   }
@@ -67,32 +72,74 @@ export function createSeals({
   $,
   ui,
   fmt,
+  getLang,
 }: {
-  $: (s: string, r?: ParentNode | Document | null) => any;
+  $: (s: string, r?: ParentNode | Document | null) => HTMLElement | null;
   ui: (key: string) => string;
   fmt: (s: string, data?: Record<string, unknown>) => string;
+  getLang: () => LangId;
 }) {
-  const root = $('#seals');
-  const list = $('#seals-list');
+  const rootEl = $('#seals');
+  const listEl = $('#seals-list');
   const toast = $('#seals-toast');
   const shareBtn = $('#seals-share');
+  const cardBtn = $('#seals-card');
+  const toggleBtn = $('#seals-toggle');
+  const toggleLab = $('#seals-toggle-lab');
+  const countEl = $('#seals-count');
+  const bodyEl = $('#seals-body');
+  const ownedEl = $('#seals-owned');
   const mapEl = $('#seals-map');
   const mapPath = $('#seals-map-path');
   const mapLine = $('#seals-map-line');
-  if (!root || !list) {
-    return { stampSection() {}, stampDusk() {}, refresh() {}, count: () => 0 };
+  if (!rootEl || !listEl) {
+    return {
+      stampSection() {},
+      stampPlace() {},
+      stampDusk() {},
+      setHereLive() {},
+      noteWalk() {},
+      refresh() {},
+      count: () => 0,
+    };
   }
+  const root: HTMLElement = rootEl;
+  const list: HTMLElement = listEl;
 
   const owned = loadSet();
   let toastTimer = 0;
+  let quiet = true;
+  let shut = false;
+  let hereLive = false;
+  let walkNotes = 0;
+  try {
+    shut = sessionStorage.getItem(SHUT) === '1';
+  } catch {}
+
+  function saveShut() {
+    try {
+      sessionStorage.setItem(SHUT, shut ? '1' : '0');
+    } catch {}
+  }
+
+  function setShut(next: boolean) {
+    shut = next;
+    saveShut();
+    paint();
+    toggleBtn?.focus();
+  }
 
   function activePath(): SealId[] {
     return SEAL_ORDER.filter((id) => owned.has(id));
   }
 
+  function chapterCount(): number {
+    return SEAL_ORDER.filter((id) => id !== 'vesper' && owned.has(id)).length;
+  }
+
   function paintMap() {
     if (!mapEl || !mapPath || !mapLine) return;
-    const path = activePath();
+    const path = activePath().filter((id) => id !== 'vesper');
     const show = path.length >= 4;
     mapEl.hidden = !show;
     root.classList.toggle('has-map', show);
@@ -104,32 +151,63 @@ export function createSeals({
       })
       .join(' ');
     mapLine.setAttribute('d', d);
-    mapPath.innerHTML = path
-      .map((id) => {
-        const [x, y] = MAP_XY[id];
-        return `<g transform="translate(${x} ${y})"><circle r="5"/><text y="14">${LAT[id]}</text></g>`;
-      })
-      .join('');
+    mapPath.replaceChildren();
+    path.forEach((id) => {
+      const [x, y] = MAP_XY[id];
+      const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      c.setAttribute('cx', String(x));
+      c.setAttribute('cy', String(y));
+      c.setAttribute('r', '5');
+      mapPath.appendChild(c);
+    });
   }
 
   function paint() {
-    list.innerHTML = '';
+    list.replaceChildren();
     SEAL_ORDER.forEach((id) => {
       const li = document.createElement('li');
       const on = owned.has(id);
       li.className = on ? 'seal on' : 'seal';
-      li.setAttribute('data-seal', id);
-      li.setAttribute('aria-pressed', on ? 'true' : 'false');
-      li.innerHTML = `<b class="lat">${LAT[id]}</b>`;
+      li.dataset.seal = id;
+      li.title = LAT[id];
+      li.setAttribute('aria-label', LAT[id]);
+      if (on) li.setAttribute('aria-current', 'true');
+      const mark = document.createElement('i');
+      mark.setAttribute('aria-hidden', 'true');
+      li.append(mark);
       list.appendChild(li);
     });
     const n = owned.size;
-    root.classList.toggle('is-lit', n > 0);
-    root.classList.toggle('is-full', n >= 6);
-    root.hidden = false;
+    const chapters = chapterCount();
+    const lit = chapters > 0;
+    root.classList.toggle('is-lit', lit);
+    root.classList.toggle('is-full', chapters >= 6);
+    root.classList.toggle('is-shut', lit && shut);
+    root.hidden = !lit;
+    if (bodyEl) bodyEl.hidden = shut;
+    if (ownedEl) {
+      ownedEl.textContent = activePath()
+        .map((id) => LAT[id])
+        .join(' · ');
+    }
+    const hint = $('#seals-hint');
+    if (hint) {
+      hint.hidden = chapters > 0;
+      hint.textContent = hereLive ? ui('sealHintHere') : ui('sealHint');
+    }
     if (shareBtn) {
-      shareBtn.hidden = n < 3;
+      shareBtn.hidden = shut || n < 3;
       shareBtn.setAttribute('aria-label', ui('sealShare'));
+    }
+    if (cardBtn) {
+      cardBtn.hidden = shut || n < 1;
+      cardBtn.setAttribute('aria-label', ui('sealCardAria'));
+    }
+    if (countEl) countEl.textContent = String(n);
+    if (toggleLab) toggleLab.textContent = ui('sealTitle');
+    if (toggleBtn) {
+      toggleBtn.setAttribute('aria-expanded', shut ? 'false' : 'true');
+      toggleBtn.setAttribute('aria-label', shut ? ui('sealOpen') : ui('sealClose'));
     }
     paintMap();
   }
@@ -146,13 +224,14 @@ export function createSeals({
     }, 2200);
   }
 
-  function stamp(id: SealId) {
+  function stamp(id: SealId, silent = false) {
     if (owned.has(id)) return false;
     owned.add(id);
     saveSet(owned);
+    if (id !== 'vesper') stampDusk();
     paint();
-    flash(LAT[id]);
-    if (owned.size >= 6) {
+    if (!silent && !quiet) flash(LAT[id]);
+    if (!silent && !quiet && owned.size >= 6) {
       window.setTimeout(() => {
         if (!toast) return;
         toast.textContent = ui('sealDone');
@@ -163,13 +242,51 @@ export function createSeals({
     return true;
   }
 
+  function maybeIter() {
+    if (!hereLive) return;
+    const places = SEAL_ORDER.filter(
+      (id) => id !== 'vesper' && id !== 'iter' && owned.has(id)
+    ).length;
+    if (places >= 2 || walkNotes >= 2) stamp('iter');
+  }
+
   function stampSection(secId: string) {
+    if (hereLive) return;
     const id = FROM_SEC[secId];
     if (id) stamp(id);
   }
 
+  function stampPlace(secId: string) {
+    const id = FROM_SEC[secId];
+    if (id) stamp(id);
+    maybeIter();
+  }
+
+  function setHereLive(on: boolean) {
+    const next = !!on;
+    if (hereLive === next) return;
+    hereLive = next;
+    paint();
+    if (!hereLive) stampPassed();
+  }
+
+  function noteWalk() {
+    walkNotes += 1;
+    maybeIter();
+  }
+
   function stampDusk() {
-    if (document.body.classList.contains('is-after-dusk')) stamp('vesper');
+    if (chapterCount() < 1) return;
+    if (document.body.classList.contains('is-after-dusk')) stamp('vesper', true);
+  }
+
+  function stampPassed() {
+    const cut = window.innerHeight * 0.42;
+    Object.keys(FROM_SEC).forEach((id) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      if (el.getBoundingClientRect().top < cut) stampSection(id);
+    });
   }
 
   function shareText() {
@@ -209,29 +326,118 @@ export function createSeals({
     const title = $('#seals-title');
     if (title) title.textContent = ui('sealTitle');
     const hint = $('#seals-hint');
-    if (hint) hint.textContent = ui('sealHint');
+    if (hint) hint.textContent = hereLive ? ui('sealHintHere') : ui('sealHint');
     const mapCap = $('#seals-map-cap');
     if (mapCap) mapCap.textContent = ui('sealMapCap');
     if (shareBtn) {
       shareBtn.textContent = ui('sealShare');
       shareBtn.setAttribute('aria-label', ui('sealShare'));
     }
+    if (cardBtn) {
+      cardBtn.textContent = ui('sealCard');
+      cardBtn.setAttribute('aria-label', ui('sealCardAria'));
+    }
     paint();
+  }
+
+  async function sendCard() {
+    const lang = getLang();
+    const spec = LANGS.find((l) => l.id === lang);
+    const canvas = await drawPostcard({
+      title: ui('sealTitle'),
+      cap: ui('sealMapCap'),
+      locale: spec?.locale || 'sk-SK',
+      owned: activePath(),
+    });
+    const blob = await canvasBlob(canvas);
+    const file = new File([blob], 'bardejov-pecat-dna.png', { type: 'image/png' });
+    const text = shareText();
+    try {
+      if (navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ title: ui('sealTitle'), text, files: [file] });
+        return;
+      }
+    } catch (err: unknown) {
+      if (err instanceof Error && err.name === 'AbortError') return;
+    }
+    downloadBlob(blob, 'bardejov-pecat-dna.png');
+    if (toast) {
+      toast.textContent = ui('sealCardSaved');
+      toast.hidden = false;
+      toast.classList.add('on');
+      clearTimeout(toastTimer);
+      toastTimer = window.setTimeout(() => {
+        toast.classList.remove('on');
+        toast.hidden = true;
+      }, 2000);
+    }
   }
 
   shareBtn?.addEventListener('click', () => {
     share();
   });
 
+  cardBtn?.addEventListener('click', () => {
+    sendCard().catch(() => {});
+  });
+
+  toggleBtn?.addEventListener('click', () => {
+    setShut(!shut);
+  });
+
+  root.addEventListener('keydown', (e: KeyboardEvent) => {
+    if (e.key !== 'Escape' || shut || root.hidden) return;
+    e.stopPropagation();
+    setShut(true);
+  });
+
   const duskWatch = new MutationObserver(() => stampDusk());
   duskWatch.observe(document.body, { attributes: true, attributeFilter: ['class'] });
 
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          const id = (entry.target as HTMLElement).id;
+          if (id) stampSection(id);
+        });
+      },
+      { threshold: [0.12, 0.28], rootMargin: '0px 0px -18% 0px' }
+    );
+    Object.keys(FROM_SEC).forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) io.observe(el);
+    });
+  }
+
+  let ticking = false;
+  window.addEventListener(
+    'scroll',
+    () => {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(() => {
+        ticking = false;
+        stampPassed();
+      });
+    },
+    { passive: true }
+  );
+
   refresh();
   stampDusk();
+  stampPassed();
+  window.setTimeout(() => {
+    quiet = false;
+  }, 900);
 
   return {
     stampSection,
+    stampPlace,
     stampDusk,
+    setHereLive,
+    noteWalk,
     refresh,
     count: () => owned.size,
   };

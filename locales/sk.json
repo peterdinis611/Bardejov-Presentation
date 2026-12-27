@@ -235,6 +235,8 @@
     "sealTitle": "Pečať dňa",
     "sealHint": "Prejdite kapitoly — každá nechá pečať.",
     "sealShare": "Pošli pečate",
+    "sealClose": "Zavrieť pečate",
+    "sealOpen": "Otvoriť pečate",
     "sealCopied": "Pečate sú v schránke",
     "sealToast": "Pečať {lat}",
     "sealDone": "Deň je pečaťou",
@@ -309,7 +311,16 @@
     "chipDusk3t": "Deň",
     "chipDusk3p": "Skratka: námestie a predmestie, nie veža.",
     "chipDusk4t": "Prameň",
-    "chipDusk4p": "Kúpele po západe — iné svetlo, tá istá cesta."
+    "chipDusk4p": "Kúpele po západe — iné svetlo, tá istá cesta.",
+    "sealCard": "Pohľadnica",
+    "sealCardAria": "Uložiť alebo poslať pohľadnicu dňa",
+    "sealCardSaved": "Pohľadnica je uložená",
+    "sealHintHere": "Na mieste pečatí Si tu. Doma ostáva scroll.",
+    "nextStop": "Ďalej {place} · {m} min",
+    "nextStopDone": "Deň je prejdený",
+    "heroTowerOpen": "Posledný výstup {t} · bazilika otvorená do {u}",
+    "heroTowerShut": "Veža už mlčí · bazilika otvorená do {u}",
+    "heroBasShut": "Bazilika dnes zatvorená"
   },
   "hints": [
     "Kladám mačacie hlavy",

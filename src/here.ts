@@ -28,6 +28,11 @@ const ALIAS: Record<string, string> = {
 
 let watchId = 0;
 let lastZone: Zone | null = null;
+let lastFix: { lat: number; lon: number } | null = null;
+
+export function metersBetween(aLat: number, aLon: number, bLat: number, bLon: number) {
+  return haversine(aLat, aLon, bLat, bLon);
+}
 
 function haversine(aLat: number, aLon: number, bLat: number, bLon: number) {
   const R = 6371000;
@@ -117,21 +122,30 @@ export function wireHere({
   ui,
   fmt,
   onEnter,
+  onMove,
 }: {
   ui: UiFn;
   fmt: FmtFn;
   onEnter?: (zone: Zone) => void;
+  onMove?: () => void;
 }) {
   const btn = document.getElementById('here-btn');
   const enter = onEnter || (() => {});
   const fake = new URLSearchParams(location.search).get('here');
   if (fake) {
     const zone = zoneFromName(fake);
-    if (zone) applyZone(zone, ui, fmt, enter);
+    if (zone) {
+      if (zone.lat != null && zone.lon != null) lastFix = { lat: zone.lat, lon: zone.lon };
+      else lastFix = { lat: 49.29442, lon: 21.27575 };
+      applyZone(zone, ui, fmt, enter);
+      onMove?.();
+    }
   }
 
   const onFix = (pos: GeolocationPosition) => {
+    lastFix = { lat: pos.coords.latitude, lon: pos.coords.longitude };
     applyZone(nearestZone(pos.coords.latitude, pos.coords.longitude), ui, fmt, enter);
+    onMove?.();
   };
   const onErr = (err: GeolocationPositionError) => {
     if (err?.code === 1) applyZone({ id: 'denied' }, ui, fmt, enter);
@@ -161,5 +175,6 @@ export function wireHere({
     refresh: () => paintHere(ui, fmt),
     ask,
     getZone: () => lastZone,
+    getFix: () => lastFix,
   };
 }

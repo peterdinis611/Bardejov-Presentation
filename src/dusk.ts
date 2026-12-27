@@ -164,6 +164,81 @@ export async function playThreshold() {
   mix.connect(ac.destination);
 }
 
+const VESPER_BELL = 'bv-vesper-bell';
+let vesperArmed = false;
+let vesperPending = false;
+
+function strikeVesper(ac: AudioContext, when: number) {
+  const mix = ac.createGain();
+  mix.gain.setValueAtTime(0.0001, when);
+  mix.gain.exponentialRampToValueAtTime(0.11, when + 0.04);
+  mix.gain.exponentialRampToValueAtTime(0.0001, when + 8.4);
+  const lp = ac.createBiquadFilter();
+  lp.type = 'lowpass';
+  lp.frequency.value = 480;
+  [164, 246, 328, 492].forEach((hz, i) => {
+    const osc = ac.createOscillator();
+    osc.type = i === 0 ? 'sine' : 'triangle';
+    osc.frequency.value = hz;
+    const g = ac.createGain();
+    g.gain.value = i === 0 ? 0.62 : i === 1 ? 0.22 : 0.1;
+    osc.connect(g);
+    g.connect(lp);
+    osc.start(when);
+    osc.stop(when + 8.6);
+  });
+  lp.connect(mix);
+  mix.connect(ac.destination);
+}
+
+async function ensureBellCtx(): Promise<AudioContext | null> {
+  const AC =
+    window.AudioContext ||
+    (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!AC) return null;
+  if (!ctx) ctx = new AC();
+  if (ctx.state === 'suspended') {
+    try {
+      await ctx.resume();
+    } catch {
+      return ctx;
+    }
+  }
+  return ctx;
+}
+
+/** Tower bell at dusk — once per session, separate from the ambient bed. */
+export async function playVesperBell() {
+  try {
+    if (sessionStorage.getItem(VESPER_BELL) === '1') return;
+  } catch {}
+  const ac = await ensureBellCtx();
+  if (!ac) return;
+  if (ac.state === 'suspended') {
+    vesperPending = true;
+    armVesperBell();
+    return;
+  }
+  try {
+    sessionStorage.setItem(VESPER_BELL, '1');
+  } catch {}
+  vesperPending = false;
+  const now = ac.currentTime + 0.04;
+  strikeVesper(ac, now);
+  strikeVesper(ac, now + 2.35);
+}
+
+export function armVesperBell() {
+  if (vesperArmed) return;
+  vesperArmed = true;
+  const kick = () => {
+    if (!vesperPending && !document.body.classList.contains('is-after-dusk')) return;
+    playVesperBell().catch(() => {});
+  };
+  window.addEventListener('pointerdown', kick, { passive: true });
+  window.addEventListener('keydown', kick);
+}
+
 export function syncDuskButton(btn: HTMLElement | null, labels: { on: string; off: string }) {
   if (!btn) return;
   btn.classList.toggle('is-on', wanted);

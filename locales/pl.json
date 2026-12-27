@@ -235,6 +235,8 @@
     "sealTitle": "Pieczęć dnia",
     "sealHint": "Przejdź rozdziały — każdy zostawia pieczęć.",
     "sealShare": "Wyślij pieczęcie",
+    "sealClose": "Zamknij pieczęcie",
+    "sealOpen": "Otwórz pieczęcie",
     "sealCopied": "Pieczęcie w schowku",
     "sealToast": "Pieczęć {lat}",
     "sealDone": "Dzień jest opieczętowany",
@@ -309,7 +311,16 @@
     "nowSuburb": "Teraz: przedmieście i synagoga — wieżę zostawcie.",
     "nowTower": "Teraz: wieża, póki świeci.",
     "nowHall": "Teraz: ratusz — muzeum jeszcze przyjmuje.",
-    "nowWalls": "Teraz: obwód murów, póki światło trzyma."
+    "nowWalls": "Teraz: obwód murów, póki światło trzyma.",
+    "sealCard": "Pocztówka",
+    "sealCardAria": "Zapisz lub wyślij pocztówkę dnia",
+    "sealCardSaved": "Pocztówka zapisana",
+    "sealHintHere": "Na miejscu pieczętuje Jestem tu. W domu zostaje scroll.",
+    "nextStop": "Dalej {place} · {m} min",
+    "nextStopDone": "Dzień jest przebyty",
+    "heroTowerOpen": "Ostatnie wejście {t} · bazylika otwarta do {u}",
+    "heroTowerShut": "Wieża już milczy · bazylika otwarta do {u}",
+    "heroBasShut": "Bazylika dziś zamknięta"
   },
   "hints": [
     "Kładę kocie łby",

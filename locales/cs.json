@@ -235,6 +235,8 @@
     "sealTitle": "Pečeť dne",
     "sealHint": "Projdete kapitoly — každá nechá pečeť.",
     "sealShare": "Pošli pečeti",
+    "sealClose": "Zavřít pečeti",
+    "sealOpen": "Otevřít pečeti",
     "sealCopied": "Pečeti jsou ve schránce",
     "sealToast": "Pečeť {lat}",
     "sealDone": "Den je pečetí",
@@ -309,7 +311,16 @@
     "nowSuburb": "Kam teď: předměstí a synagoga — věž nechte.",
     "nowTower": "Kam teď: věž, dokud svítí.",
     "nowHall": "Kam teď: radnice — muzeum ještě bere.",
-    "nowWalls": "Kam teď: okruh hradeb, dokud světlo drží."
+    "nowWalls": "Kam teď: okruh hradeb, dokud světlo drží.",
+    "sealCard": "Pohlednice",
+    "sealCardAria": "Uložit nebo poslat pohlednici dne",
+    "sealCardSaved": "Pohlednice je uložená",
+    "sealHintHere": "Na místě pečetí Jsi tu. Doma zůstává scroll.",
+    "nextStop": "Dál {place} · {m} min",
+    "nextStopDone": "Den je projitý",
+    "heroTowerOpen": "Poslední výstup {t} · bazilika otevřená do {u}",
+    "heroTowerShut": "Věž už mlčí · bazilika otevřená do {u}",
+    "heroBasShut": "Bazilika dnes zavřená"
   },
   "hints": [
     "Kladu kočičí hlavy",

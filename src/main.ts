@@ -1,4 +1,12 @@
-import { duckDusk, duskWanted, playThreshold, setDusk, syncDuskButton } from './dusk';
+import {
+  armVesperBell,
+  duckDusk,
+  duskWanted,
+  playThreshold,
+  playVesperBell,
+  setDusk,
+  syncDuskButton,
+} from './dusk';
 import { loadCyrillicFonts } from './fonts';
 import { wireHere, ZONE_CHAPTER } from './here';
 import './styles.css';
@@ -309,6 +317,7 @@ type HotAnchor = { place: string; v: Vector3; el: HTMLElement };
     setIter,
     focusStop,
     markHereStop,
+    paintNextStop,
   } = createWalk({
     $,
     $$,
@@ -328,6 +337,8 @@ type HotAnchor = { place: string; v: Vector3; el: HTMLElement };
     },
     openSheet,
     iterData,
+    getHereFix: () => hereApi?.getFix() ?? null,
+    onStopCheck: () => sealsApi?.noteWalk(),
   });
 
   function openSheet(id: string, compact?: boolean) {
@@ -482,6 +493,8 @@ type HotAnchor = { place: string; v: Vector3; el: HTMLElement };
 
   function enterZone(zone: Zone) {
     if (!zone?.id) return;
+    const live = zone.id !== 'off' && zone.id !== 'denied';
+    sealsApi?.setHereLive(live);
     if (zone.id === 'forum') {
       try {
         if (!sessionStorage.getItem('bv-threshold')) {
@@ -493,8 +506,9 @@ type HotAnchor = { place: string; v: Vector3; el: HTMLElement };
       }
     }
     const chapter = ZONE_CHAPTER[zone.id as keyof typeof ZONE_CHAPTER];
-    if (chapter) sealsApi?.stampSection(chapter);
+    if (chapter) sealsApi?.stampPlace(chapter);
     markHereStop?.(zone.id);
+    paintNextStop();
     if (!chapter || spokeZones.has(zone.id)) return;
     spokeZones.add(zone.id);
     try {
@@ -774,6 +788,7 @@ type HotAnchor = { place: string; v: Vector3; el: HTMLElement };
     setIter(iterKey);
     syncSpeakButtons();
     if (hereApi) hereApi.refresh();
+    paintNextStop();
     if (sheetOpen && sheetId) openSheet(sheetId, !!$('#sheet')?.classList.contains('compact'));
     if (touring) lastCaption = '';
     if (resume) speakChapter(resume, false);
@@ -1464,8 +1479,22 @@ type HotAnchor = { place: string; v: Vector3; el: HTMLElement };
     wireStrips();
     wireGuildWind();
     wireThen();
-    hereApi = wireHere({ ui, fmt, onEnter: enterZone });
-    sealsApi = createSeals({ $, ui, fmt });
+    sealsApi = createSeals({ $, ui, fmt, getLang: () => lang });
+    hereApi = wireHere({
+      ui,
+      fmt,
+      onEnter: enterZone,
+      onMove: () => paintNextStop(),
+    });
+    armVesperBell();
+    const maybeBell = () => {
+      if (document.body.classList.contains('is-after-dusk')) playVesperBell().catch(() => {});
+    };
+    maybeBell();
+    new MutationObserver(maybeBell).observe(document.body, {
+      attributes: true,
+      attributeFilter: ['class'],
+    });
     packApi = createOfflinePack({
       $,
       ui,

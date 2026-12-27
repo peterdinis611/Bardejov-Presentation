@@ -219,11 +219,13 @@ document.body.classList.remove('is-locked');
     </h1>
     <p class="hero-sub body" data-rv="up" data-i18n="heroSub">Vstúpte do najgotickejšieho mesta Slovenska tichými prahmi, kde cech, viera a hradby držia námestie pohromade.</p>
     <p class="wx hero-wx" data-wx data-rv="fade">Bardejov · súmrak Šariša</p>
+    <p class="hero-light" id="hero-light" hidden data-rv="fade"></p>
     <div class="vesper-bar" id="vesper-bar" hidden data-rv="fade">
       <span class="vesper-label" id="vesper-label"></span>
       <span class="vesper-track"><i id="vesper-fill"></i></span>
     </div>
     <p class="now-go" id="now-go" hidden data-rv="fade"></p>
+    <p class="next-stop" id="next-stop" hidden data-rv="fade"></p>
     <button class="tour-mob" id="tour-mob" type="button" data-rv="fade" data-cursor data-i18n="tourMob">Súmraková prehliadka · 32 s</button>
   </div>
 
@@ -823,6 +825,7 @@ document.body.classList.remove('is-locked');
     <p class="wx walk-wx" data-wx data-rv="fade">Bardejov · súmrak Šariša</p>
     <p class="dusk-hint" id="dusk-hint" hidden></p>
     <p class="now-go walk-now" data-now-go hidden></p>
+    <p class="next-stop walk-next" data-next-stop hidden></p>
   </div>
   <div class="iter-bar" data-rv="up">
     <div class="itabs" role="tablist">
@@ -855,6 +858,13 @@ document.body.classList.remove('is-locked');
         <rect class="plan-sub" data-zone="suburb" x="86" y="348" width="92" height="48" rx="2"/>
         <ellipse class="plan-spa" data-zone="spa" cx="520" cy="64" rx="58" ry="28"/>
         <path id="plan-path" class="plan-path" d="M298 196 L298 98 L168 98 L132 360"/>
+        <g class="plan-lamps" aria-hidden="true">
+          <circle class="plan-lamp" cx="286" cy="196" r="13"/>
+          <circle class="plan-lamp" cx="298" cy="98" r="13"/>
+          <circle class="plan-lamp" cx="298" cy="248" r="12"/>
+          <circle class="plan-lamp" cx="132" cy="360" r="13"/>
+          <circle class="plan-lamp" cx="520" cy="64" r="13"/>
+        </g>
         <g class="plan-stops">
           <g data-stop="square" data-place="square"><circle cx="298" cy="196" r="6"/><text x="310" y="192" data-i18n="planSq">Námestie</text></g>
           <g data-stop="hall" data-place="hall"><circle cx="286" cy="196" r="6"/></g>
@@ -982,16 +992,28 @@ document.body.classList.remove('is-locked');
 <aside class="seals" id="seals" hidden aria-label="Pečate prehliadky">
   <div class="seals-head">
     <b class="lat" id="seals-title">Pečať dňa</b>
-    <button type="button" class="seals-share" id="seals-share" hidden data-cursor data-i18n="sealShare">Pošli pečate</button>
+    <div class="seals-actions">
+      <button type="button" class="seals-share" id="seals-card" hidden data-cursor data-i18n="sealCard">Pohľadnica</button>
+      <button type="button" class="seals-share" id="seals-share" hidden data-cursor data-i18n="sealShare">Pošli pečate</button>
+      <button type="button" class="seals-toggle" id="seals-toggle" data-cursor aria-expanded="true" aria-controls="seals-body" aria-label="Zavrieť pečate">
+        <i class="seals-toggle-wax" aria-hidden="true"></i>
+        <span class="seals-toggle-lab" id="seals-toggle-lab">Pečať dňa</span>
+        <b class="seals-count" id="seals-count"></b>
+        <span class="seals-toggle-x" aria-hidden="true"></span>
+      </button>
+    </div>
   </div>
-  <p class="seals-hint" id="seals-hint">Prejdite kapitoly — každá nechá pečať.</p>
-  <ul class="seals-list" id="seals-list"></ul>
-  <div class="seals-map" id="seals-map" hidden>
-    <p class="seals-map-cap" id="seals-map-cap">Dnes som prešiel</p>
-    <svg viewBox="0 0 280 72" aria-hidden="true">
-      <path id="seals-map-line" class="seals-map-line" fill="none"/>
-      <g id="seals-map-path"></g>
-    </svg>
+  <div class="seals-body" id="seals-body">
+    <ul class="seals-list" id="seals-list"></ul>
+    <p class="seals-owned" id="seals-owned"></p>
+    <p class="seals-hint" id="seals-hint">Prejdite kapitoly — každá nechá pečať.</p>
+    <div class="seals-map" id="seals-map" hidden>
+      <p class="seals-map-cap" id="seals-map-cap">Dnes som prešiel</p>
+      <svg viewBox="0 0 280 72" aria-hidden="true">
+        <path id="seals-map-line" class="seals-map-line" fill="none"/>
+        <g id="seals-map-path"></g>
+      </svg>
+    </div>
   </div>
   <p class="seals-toast" id="seals-toast" hidden role="status"></p>
 </aside>
