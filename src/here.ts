@@ -58,7 +58,7 @@ export function nearestZone(lat: number, lon: number): Zone {
 }
 
 export function zoneFromName(name: string): Zone | null {
-  const id = ALIAS[name] || name;
+  const id = Object.hasOwn(ALIAS, name) ? ALIAS[name] : name;
   if (id === 'away') return { id: 'away', latin: '', pin: null };
   if (id === 'town') return { id: 'town', latin: '', pin: null };
   return ZONES.find((z) => z.id === id) || null;

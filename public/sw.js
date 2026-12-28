@@ -203,6 +203,7 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('message', (event) => {
+  if (event.origin && event.origin !== self.location.origin) return;
   const data = event.data;
   if (!data || typeof data !== 'object') return;
   if (data.type === 'SKIP_WAITING') self.skipWaiting();

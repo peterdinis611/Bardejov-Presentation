@@ -18,7 +18,7 @@ import { jsonLdFromPack, langFromPathname, langUrl, OG_LOCALE } from './seo';
 import { siteUrl } from './site';
 import { createSpeech } from './speech';
 import { wireThen } from './then';
-import { createWalk, ITERS } from './walk';
+import { createWalk, ITERS, isIter } from './walk';
 import type { TownApi } from './town';
 import type { CatmullRomCurve3, PerspectiveCamera, Scene, Vector3, WebGLRenderer } from 'three';
 import type {
@@ -220,8 +220,9 @@ type HotAnchor = { place: string; v: Vector3; el: HTMLElement };
 
   function pack(): LocalePack {
     const all = I18N || {};
+    const hit = hasLocale(lang) && Object.hasOwn(all, lang) ? all[lang] : undefined;
     return (
-      all[lang] ||
+      hit ||
       all.sk || {
         ui: {},
         cat: {},
@@ -241,7 +242,8 @@ type HotAnchor = { place: string; v: Vector3; el: HTMLElement };
   function ui(key: string): string {
     const a = pack().ui || {};
     const b = fallbackPack().ui || {};
-    return a[key] != null ? a[key] : b[key] || '';
+    if (Object.hasOwn(a, key) && a[key] != null) return a[key];
+    return Object.hasOwn(b, key) ? b[key] || '' : '';
   }
   function fmt(s: string, data?: Record<string, unknown>) {
     if (!s) return '';
@@ -272,7 +274,7 @@ type HotAnchor = { place: string; v: Vector3; el: HTMLElement };
     return { ...base, ...extra } as TourStepView;
   }
   function iterData(key: IterKey): IterRouteData {
-    const base = ITERS[key] || ITERS['2h'];
+    const base = isIter(key) ? ITERS[key] : ITERS['2h'];
     const rows = pack().iters?.[key] || fallbackPack().iters?.[key] || [];
     const stops: IterRouteData['stops'] = rows.map((s, idx) => [
       s[0] ?? '',
@@ -505,7 +507,9 @@ type HotAnchor = { place: string; v: Vector3; el: HTMLElement };
         playThreshold().catch(() => {});
       }
     }
-    const chapter = ZONE_CHAPTER[zone.id as keyof typeof ZONE_CHAPTER];
+    const chapter = Object.hasOwn(ZONE_CHAPTER, zone.id)
+      ? ZONE_CHAPTER[zone.id as keyof typeof ZONE_CHAPTER]
+      : undefined;
     if (chapter) sealsApi?.stampPlace(chapter);
     markHereStop?.(zone.id);
     paintNextStop();
@@ -1441,7 +1445,7 @@ type HotAnchor = { place: string; v: Vector3; el: HTMLElement };
     $$('.itab').forEach((el) => {
       el.addEventListener('click', () => {
         const ik = el.getAttribute('data-iter');
-        if (ik && ik in ITERS) setIter(ik as IterKey);
+        if (ik && isIter(ik)) setIter(ik);
         syncSpeakButtons();
       });
     });

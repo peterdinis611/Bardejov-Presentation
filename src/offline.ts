@@ -38,7 +38,7 @@ export function createOfflinePack({
       `${base}audio/${lang}-${iter}.mp3`,
     ];
     if (lang !== 'sk') list.push(`${base}locales/${lang}.json`);
-    if (lang !== 'sk' && LANG_SHELL[lang]) list.push(`${base}${lang}/`);
+    if (lang !== 'sk' && Object.hasOwn(LANG_SHELL, lang)) list.push(`${base}${lang}/`);
     return list;
   }
 

@@ -12,15 +12,17 @@ import type { LangId } from './types';
   let lang: LangId = 'sk';
 
   function pack() {
-    return I18N?.[lang] || {};
+    if (hasLocale(lang) && Object.hasOwn(I18N, lang) && I18N[lang]) return I18N[lang];
+    return I18N.sk || {};
   }
   function fallbackPack() {
-    return I18N?.sk || {};
+    return I18N.sk || {};
   }
   function ui(key: string) {
     const a = pack().ui || {};
     const b = fallbackPack().ui || {};
-    return a[key] != null ? a[key] : b[key] || '';
+    if (Object.hasOwn(a, key) && a[key] != null) return a[key];
+    return Object.hasOwn(b, key) ? b[key] || '' : '';
   }
   function detectLang(): LangId {
     const q = new URLSearchParams(location.search).get('lang');
